@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Öğrenci Ders ve Quiz Sayfası</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 16px;
+      color: #1f2937;
+    }
+    .kutu {
+      max-width: 720px;
+      margin: 0 auto 20px auto;
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    h1, h2 {
+      margin-top: 0;
+      color: #111827;
+    }
+    .secenek {
+      display: block;
+      padding: 12px;
+      margin: 8px 0;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 12px;
+    }
+    .uyari {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      padding: 14px;
+      border-radius: 8px;
+      font-weight: bold;
+    }
+    .sonuc {
+      background: #ecfdf5;
+      border: 1px solid #10b981;
+      padding: 14px;
+      border-radius: 8px;
+      margin-top: 14px;
+    }
+    .gizli {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- KONU ANLATIM ALANI -->
+  <div class="kutu">
+    <h1>Haftalık Konu Özeti</h1>
+    <p><strong>Konu Başlığı:</strong> Türkiye'de Akarsular ve Yer Şekilleri</p>
+    <p>
+      Türkiye yüksek ve engebeli bir ülke olduğu için akarsuların akış hızı fazladır,
+      hidroelektrik potansiyeli yüksektir ve yataklarında aşındırma gücü baskındır.
+      Kızılırmak, tamamen Türkiye sınırları içinde doğup dökülen en uzun akarsudur.
+    </p>
+  </div>
+
+  <!-- QUIZ ALANI -->
+  <div class="kutu">
+    <h2>Canlı Quiz</h2>
+
+    <!-- Test başlamadıysa gösterilecek alan -->
+    <div id="bekleme-alani" class="uyari">
+      <div id="bekleme-metni">Test henüz başlamadı.</div>
+      <div id="geri-sayim" style="margin-top:8px; font-size:18px;"></div>
+    </div>
+
+    <!-- Test başladığında gösterilecek alan -->
+    <form id="quiz-formu" class="gizli">
+      <label style="display:block; margin-bottom:12px;">
+        <strong>Adınız Soyadınız veya Numaranız:</strong><br>
+        <input type="text" id="ogrenci-adi" required placeholder="Örn: Ali Yılmaz - 104"
+               style="width:100%; padding:10px; margin-top:6px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+      </label>
+
+      <div id="sorular-alani"></div>
+
+      <button type="submit">Testi Bitir ve Puanımı Gör</button>
+    </form>
+
+    <div id="sonuc-alani" class="sonuc gizli"></div>
+  </div>
+
+  <script>
+    // 1. BURADAN TESTİN BAŞLAYACAĞI TARİH VE SAATİ AYARLAYIN
+    // Format: "YYYY-AA-GGTSaat:Dakika:Saniye" (+03:00 Türkiye saati)
+    // Testi hemen denemek isterseniz geçmiş veya şu andan birkaç dakika sonrasını yazın.
+    const TEST_BASLANGIC = "2026-12-17T19:00:00+03:00";
+
+    // 2. BURADAN SORULARI DÜZENLEYEBİLİRSİNİZ
+    // dogru: 0 = A şıkkı, 1 = B şıkkı, 2 = C şıkkı, 3 = D şıkkı
+    const SORULAR = [
+      {
+        soru: "1) Tamamen Türkiye sınırları içinde kalan en uzun akarsu hangisidir?",
+        siklar: ["Fırat", "Kızılırmak", "Sakarya", "Meriç"],
+        dogru: 1
+      },
+      {
+        soru: "2) Türkiye'deki akarsuların hidroelektrik potansiyelinin yüksek olmasının temel sebebi nedir?",
+        siklar: [
+          "Yükselti ve eğimin fazla olması",
+          "Boylarının çok kısa olması",
+          "Denize dökülmemeleri",
+          "Yataklarının düz olması"
+        ],
+        dogru: 0
+      }
+    ];
+
+    const beklemeAlani = document.getElementById("bekleme-alani");
+    const beklemeMetni = document.getElementById("bekleme-metni");
+    const geriSayimEl = document.getElementById("geri-sayim");
+    const quizFormu = document.getElementById("quiz-formu");
+    const sorularAlani = document.getElementById("sorular-alani");
+    const sonucAlani = document.getElementById("sonuc-alani");
+
+    // Soruları ekrana çiz
+    SORULAR.forEach((item, sIndex) => {
+      const div = document.createElement("div");
+      div.style.marginBottom = "16px";
+
+      let html = `<p><strong>${item.soru}</strong></p>`;
+      item.siklar.forEach((sik, kIndex) => {
+        html += `
+          <label class="secenek">
+            <input type="radio" name="soru_${sIndex}" value="${kIndex}" required>
+            ${sik}
+          </label>
+        `;
+      });
+      div.innerHTML = html;
+      sorularAlani.appendChild(div);
+    });
+
+    // Saat kontrolü ve geri sayım
+    const hedefZaman = new Date(TEST_BASLANGIC).getTime();
+
+    function zamanKontrol() {
+      const simdi = Date.now();
+      const kalan = hedefZaman - simdi;
+
+      if (kalan > 0) {
+        beklemeAlani.classList.remove("gizli");
+        quizFormu.classList.add("gizli");
+
+        const toplamSn = Math.floor(kalan / 1000);
+        const saat = Math.floor(toplamSn / 3600);
+        const dakika = Math.floor((toplamSn % 3600) / 60);
+        const saniye = toplamSn % 60;
+
+        beklemeMetni.textContent = "Test henüz başlamadı. Başlamasına kalan süre:";
+        geriSayimEl.textContent = `${saat} sa ${dakika} dk ${saniye} sn`;
+      } else {
+        beklemeAlani.classList.add("gizli");
+        quizFormu.classList.remove("gizli");
+      }
+    }
+
+    zamanKontrol();
+    setInterval(zamanKontrol, 1000);
+
+    // Puan hesaplama
+    quizFormu.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const ogrenci = document.getElementById("ogrenci-adi").value.trim();
+      let dogruSayisi = 0;
+
+      SORULAR.forEach((item, sIndex) => {
+        const secilen = document.querySelector(`input[name="soru_${sIndex}"]:checked`);
+        if (secilen && Number(secilen.value) === item.dogru) {
+          dogruSayisi++;
+        }
+      });
+
+      const puan = Math.round((dogruSayisi / SORULAR.length) * 100);
+      sonucAlani.classList.remove("gizli");
+      sonucAlani.innerHTML = `
+        <strong>Test Tamamlandı!</strong><br>
+        Öğrenci: ${ogrenci}<br>
+        Doğru Sayısı: ${dogruSayisi} / ${SORULAR.length}<br>
+        Puan: <strong>${puan}</strong>
+      `;
+    });
+  </script>
+
+</body>
+</html>
