@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Öğrenci Ders ve Quiz Sayfası</title>
+  <title>Ders Platformu - Konular, Sorular ve Quiz</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -13,16 +13,61 @@
       color: #1f2937;
     }
     .kutu {
-      max-width: 720px;
-      margin: 0 auto 20px auto;
+      max-width: 760px;
+      margin: 0 auto 18px auto;
       background: #ffffff;
       padding: 20px;
       border-radius: 12px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.06);
     }
-    h1, h2 {
+    h1, h2, h3 {
       margin-top: 0;
       color: #111827;
+    }
+    .menu-cubugu {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .menu-btn {
+      background: #e5e7eb;
+      color: #111827;
+      border: none;
+      padding: 12px 10px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .menu-btn.aktif {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .konu-kart, .soru-kart {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+      background: #fafafa;
+    }
+    .cevap-btn {
+      background: #0f766e;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .cevap-aciklama {
+      margin-top: 10px;
+      padding: 10px;
+      background: #ecfdf5;
+      border-left: 4px solid #10b981;
+      border-radius: 6px;
+      font-size: 14px;
     }
     .secenek {
       display: block;
@@ -30,9 +75,10 @@
       margin: 8px 0;
       border: 1px solid #d1d5db;
       border-radius: 8px;
+      background: #fff;
       cursor: pointer;
     }
-    button {
+    .gonder-btn {
       background: #2563eb;
       color: #fff;
       border: none;
@@ -64,97 +110,140 @@
 </head>
 <body>
 
-  <!-- KONU ANLATIM ALANI -->
+  <!-- ÜST MENÜ -->
   <div class="kutu">
-    <h1>Haftalık Konu Özeti</h1>
-    <p><strong>Konu Başlığı:</strong> Türkiye'de Akarsular ve Yer Şekilleri</p>
-    <p>
-      Türkiye yüksek ve engebeli bir ülke olduğu için akarsuların akış hızı fazladır,
-      hidroelektrik potansiyeli yüksektir ve yataklarında aşındırma gücü baskındır.
-      Kızılırmak, tamamen Türkiye sınırları içinde doğup dökülen en uzun akarsudur.
-    </p>
+    <h1>Öğrenci Ders ve Test Merkezi</h1>
+    <p style="margin-bottom:0; color:#4b5563;">İstediğiniz bölümü seçerek ilerleyebilirsiniz:</p>
+    <div class="menu-cubugu">
+      <button type="button" id="btn-konular" class="menu-btn aktif" onclick="bolumAc('konular')">Konular</button>
+      <button type="button" id="btn-sorular" class="menu-btn" onclick="bolumAc('sorular')">Sorular</button>
+      <button type="button" id="btn-quiz" class="menu-btn" onclick="bolumAc('quiz')">Canlı Quiz</button>
+    </div>
   </div>
 
-  <!-- QUIZ ALANI -->
-  <div class="kutu">
+  <!-- 1. BÖLÜM: KONULAR -->
+  <div id="bolum-konular" class="kutu">
+    <h2>Konu Anlatımları</h2>
+    <div id="konular-listesi"></div>
+  </div>
+
+  <!-- 2. BÖLÜM: ÇALIŞMA SORULARI -->
+  <div id="bolum-sorular" class="kutu gizli">
+    <h2>Çalışma Soruları</h2>
+    <p style="color:#4b5563;">Önce kendi cevabınızı düşünün, ardından çözüm/cevap butonuna basın.</p>
+    <div id="calisma-sorulari-listesi"></div>
+  </div>
+
+  <!-- 3. BÖLÜM: CANLI QUIZ -->
+  <div id="bolum-quiz" class="kutu gizli">
     <h2>Canlı Quiz</h2>
 
-    <!-- Test başlamadıysa gösterilecek alan -->
     <div id="bekleme-alani" class="uyari">
       <div id="bekleme-metni">Test henüz başlamadı.</div>
       <div id="geri-sayim" style="margin-top:8px; font-size:18px;"></div>
     </div>
 
-    <!-- Test başladığında gösterilecek alan -->
     <form id="quiz-formu" class="gizli">
       <label style="display:block; margin-bottom:12px;">
         <strong>Adınız Soyadınız veya Numaranız:</strong><br>
-        <input type="text" id="ogrenci-adi" required placeholder="Örn: Ali Yılmaz - 104"
+        <input type="text" id="ogrenci-adi" required placeholder="Örn: Ayşe Demir - 215"
                style="width:100%; padding:10px; margin-top:6px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
       </label>
 
-      <div id="sorular-alani"></div>
-
-      <button type="submit">Testi Bitir ve Puanımı Gör</button>
+      <div id="quiz-sorulari-alani"></div>
+      <button type="submit" class="gonder-btn">Testi Bitir ve Puanımı Gör</button>
     </form>
 
     <div id="sonuc-alani" class="sonuc gizli"></div>
   </div>
 
   <script>
-    // 1. BURADAN TESTİN BAŞLAYACAĞI TARİH VE SAATİ AYARLAYIN
-    // Format: "YYYY-AA-GGTSaat:Dakika:Saniye" (+03:00 Türkiye saati)
-    // Testi hemen denemek isterseniz geçmiş veya şu andan birkaç dakika sonrasını yazın.
-    const TEST_BASLANGIC = 
-      "YYYY-AA-GGTSaat:Dakika:Saniye+03:00";
+    // ==========================================
+    // A. KONULAR (İstediğiniz kadar konu ekleyebilirsiniz)
+    // ==========================================
+    const KONULAR = [
+      {
+        baslik: "1. Türkiye'de Akarsular",
+        ozet: "Türkiye yüksek ve engebeli bir ülke olduğu için akarsuların akış hızı fazladır, hidroelektrik potansiyeli yüksektir ve yataklarında aşındırma gücü baskındır. Kızılırmak, tamamen Türkiye sınırları içinde doğup dökülen en uzun akarsudur."
+      },
+      {
+        baslik: "2. Türkiye'de Göller",
+        ozet: "Göller oluşumlarına göre tektonik, karstik, buzul, volkanik ve set gölleri olarak gruplandırılır. Van Gölü, Türkiye'nin en büyük gölüdür ve suları sodalıdır."
+      }
+    ];
 
-    // 2. BURADAN SORULARI DÜZENLEYEBİLİRSİNİZ
-    // dogru: 0 = A şıkkı, 1 = B şıkkı, 2 = C şıkkı, 3 = D şıkkı
-    const SORULAR = [
+    // ==========================================
+    // B. ÇALIŞMA SORULARI (Konu pekiştirme amaçlı)
+    // ==========================================
+    const CALISMA_SORULARI = [
+      {
+        soru: "Türkiye'deki akarsuların üzerinde taşımacılık ve ulaşıma elverişli olmamalarının temel nedeni nedir?",
+        secenekler: ["A) Yatak eğimlerinin ve akış hızlarının fazla olması", "B) Boylarının çok kısa olması", "C) Yazın tamamen kurumaları", "D) Sularının tuzlu olması"],
+        cevapMetni: "Doğru Cevap: A — Türkiye'de yükselti ve eğimin fazla olması akarsuların akış hızını artırır, bu da ulaşımı zorlaştırırken hidroelektrik enerji potansiyelini yükseltir."
+      }
+    ];
+
+    // ==========================================
+    // C. CANLI QUIZ AYARLARI
+    // ==========================================
+    // Saat formatı: "YYYY-AA-GGTSaat:Dakika:Saniye+03:00"
+    const TEST_BASLANGIC = "2026-12-17T21:00:00+03:00";
+
+    // dogru: 0 = A, 1 = B, 2 = C, 3 = D
+    const QUIZ_SORULARI = [
       {
         soru: "1) Tamamen Türkiye sınırları içinde kalan en uzun akarsu hangisidir?",
         siklar: ["Fırat", "Kızılırmak", "Sakarya", "Meriç"],
         dogru: 1
       },
       {
-        soru: "2) Türkiye'deki akarsuların hidroelektrik potansiyelinin yüksek olmasının temel sebebi nedir?",
-        siklar: [
-          "Yükselti ve eğimin fazla olması",
-          "Boylarının çok kısa olması",
-          "Denize dökülmemeleri",
-          "Yataklarının düz olması"
-        ],
-        dogru: 0
-      },Aşağıdakilerden hangisi doğal ortamın insan yaşamı üzerindeki etkisine örnektir?
-
-A
-Bataklıkların kurutularak tarım alanına dönüştürülmesi
-
-B
-Akarsular üzerine baraj kurulması
-
-C
-Karadeniz kıyılarında yağış nedeniyle konut çatılarının eğimli yapılması
-
-D
-Dağlarda ulaşım için tünel açılması
-
-E
-Erozyonla mücadele amacıyla ağaçlandırma yapılması
+        soru: "2) Türkiye'nin en büyük gölü hangisidir?",
+        siklar: ["Tuz Gölü", "Beyşehir Gölü", "Van Gölü", "Eğirdir Gölü"],
+        dogru: 2
+      }
     ];
 
-    const beklemeAlani = document.getElementById("bekleme-alani");
-    const beklemeMetni = document.getElementById("bekleme-metni");
-    const geriSayimEl = document.getElementById("geri-sayim");
-    const quizFormu = document.getElementById("quiz-formu");
-    const sorularAlani = document.getElementById("sorular-alani");
-    const sonucAlani = document.getElementById("sonuc-alani");
+    // Menü geçişi
+    function bolumAc(ad) {
+      ["konular", "sorular", "quiz"].forEach(b => {
+        document.getElementById("bolum-" + b).classList.toggle("gizli", b !== ad);
+        document.getElementById("btn-" + b).classList.toggle("aktif", b === ad);
+      });
+    }
 
-    // Soruları ekrana çiz
-    SORULAR.forEach((item, sIndex) => {
+    // Konuları ekrana bas
+    const konularListesi = document.getElementById("konular-listesi");
+    KONULAR.forEach(k => {
+      const div = document.createElement("div");
+      div.className = "konu-kart";
+      div.innerHTML = `<h3>${k.baslik}</h3><p style="margin-bottom:0; line-height:1.5;">${k.ozet}</p>`;
+      konularListesi.appendChild(div);
+    });
+
+    // Çalışma sorularını ekrana bas
+    const calismaListesi = document.getElementById("calisma-sorulari-listesi");
+    CALISMA_SORULARI.forEach((cs, idx) => {
+      const div = document.createElement("div");
+      div.className = "soru-kart";
+      let sikHtml = cs.secenekler.map(s => `<div style="margin:4px 0;">${s}</div>`).join("");
+      div.innerHTML = `
+        <p><strong>Soru ${idx + 1}:</strong> ${cs.soru}</p>
+        ${sikHtml}
+        <button type="button" class="cevap-btn" onclick="cevapGoster(${idx})">Cevabı ve Açıklamayı Gör</button>
+        <div id="cevap-${idx}" class="cevap-aciklama gizli">${cs.cevapMetni}</div>
+      `;
+      calismaListesi.appendChild(div);
+    });
+
+    function cevapGoster(idx) {
+      document.getElementById("cevap-" + idx).classList.toggle("gizli");
+    }
+
+    // Quiz sorularını ekrana bas
+    const quizSorulariAlani = document.getElementById("quiz-sorulari-alani");
+    QUIZ_SORULARI.forEach((item, sIndex) => {
       const div = document.createElement("div");
       div.style.marginBottom = "16px";
-
       let html = `<p><strong>${item.soru}</strong></p>`;
       item.siklar.forEach((sik, kIndex) => {
         html += `
@@ -165,16 +254,19 @@ Erozyonla mücadele amacıyla ağaçlandırma yapılması
         `;
       });
       div.innerHTML = html;
-      sorularAlani.appendChild(div);
+      quizSorulariAlani.appendChild(div);
     });
 
-    // Saat kontrolü ve geri sayım
+    // Saat ve geri sayım kontrolü
     const hedefZaman = new Date(TEST_BASLANGIC).getTime();
+    const beklemeAlani = document.getElementById("bekleme-alani");
+    const beklemeMetni = document.getElementById("bekleme-metni");
+    const geriSayimEl = document.getElementById("geri-sayim");
+    const quizFormu = document.getElementById("quiz-formu");
+    const sonucAlani = document.getElementById("sonuc-alani");
 
     function zamanKontrol() {
-      const simdi = Date.now();
-      const kalan = hedefZaman - simdi;
-
+      const kalan = hedefZaman - Date.now();
       if (kalan > 0) {
         beklemeAlani.classList.remove("gizli");
         quizFormu.classList.add("gizli");
@@ -201,19 +293,19 @@ Erozyonla mücadele amacıyla ağaçlandırma yapılması
       const ogrenci = document.getElementById("ogrenci-adi").value.trim();
       let dogruSayisi = 0;
 
-      SORULAR.forEach((item, sIndex) => {
+      QUIZ_SORULARI.forEach((item, sIndex) => {
         const secilen = document.querySelector(`input[name="soru_${sIndex}"]:checked`);
         if (secilen && Number(secilen.value) === item.dogru) {
           dogruSayisi++;
         }
       });
 
-      const puan = Math.round((dogruSayisi / SORULAR.length) * 100);
+      const puan = Math.round((dogruSayisi / QUIZ_SORULARI.length) * 100);
       sonucAlani.classList.remove("gizli");
       sonucAlani.innerHTML = `
         <strong>Test Tamamlandı!</strong><br>
         Öğrenci: ${ogrenci}<br>
-        Doğru Sayısı: ${dogruSayisi} / ${SORULAR.length}<br>
+        Doğru Sayısı: ${dogruSayisi} / ${QUIZ_SORULARI.length}<br>
         Puan: <strong>${puan}</strong>
       `;
     });
