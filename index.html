@@ -598,5 +598,40 @@
           const dogruHarf = harfler[item.dogru];
           if (!secilen) {
             bos++;
-            detaySatirlari += "<li>Soru " + (sIndex + 1) + ":
+            detaySatirlari += "<li>Soru " + (sIndex + 1) + ": <strong>Boş</strong> (Doğru: " + dogruHarf + ")</li>";
+          } else {
+            const verilen = Number(secilen.value);
+            if (verilen === item.dogru) {
+              dogru++;
+              detaySatirlari += "<li>Soru " + (sIndex + 1) + ": <strong style='color:#0f766e;'>Doğru</strong> (" + harfler[verilen] + ")</li>";
+            } else {
+              yanlis++;
+              detaySatirlari += "<li>Soru " + (sIndex + 1) + ": <strong style='color:#b91c1c;'>Yanlış</strong> (" + harfler[verilen] + " — Doğru: " + dogruHarf + ")</li>";
+            }
+          }
+        });
+
+        const dusulen = YANLIS_GOTURME_ORANI > 0 ? yanlis / YANLIS_GOTURME_ORANI : 0;
+        const net = Number((dogru - dusulen).toFixed(2));
+        const puan = Math.max(0, Math.round((net / QUIZ_SORULARI.length) * 100));
+
+        sonucAlani.classList.remove("gizli");
+        sonucAlani.innerHTML =
+          "<h3 style='margin-bottom:4px;'>Sınav Karne Özeti</h3>" +
+          "<div><strong>Öğrenci:</strong> " + ogrenci + "</div>" +
+          "<div class='ozet-grid'>" +
+            "<div class='ozet-kutu'><div>Doğru</div><strong style='font-size:20px; color:#0f766e;'>" + dogru + "</strong></div>" +
+            "<div class='ozet-kutu'><div>Yanlış</div><strong style='font-size:20px; color:#b91c1c;'>" + yanlis + "</strong></div>" +
+            "<div class='ozet-kutu'><div>Boş</div><strong style='font-size:20px; color:#4b5563;'>" + bos + "</strong></div>" +
+            "<div class='ozet-kutu'><div>Net</div><strong style='font-size:22px; color:#1d4ed8;'>" + net + "</strong></div>" +
+          "</div>" +
+          "<div><strong>Net Bazlı Puan (100 üzerinden):</strong> " + puan + "</div>" +
+          "<ul style='margin:10px 0 0 0; padding-left:18px; font-size:14px;'>" + detaySatirlari + "</ul>";
+        sonucAlani.scrollIntoView({ behavior: "smooth" });
+      });
+    })();
+  </script>
+
+</body>
+</html>
          
