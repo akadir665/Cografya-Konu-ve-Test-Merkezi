@@ -89,6 +89,16 @@
       width: 100%;
       margin-top: 12px;
     }
+    .pdf-btn {
+      display: inline-block;
+      background: #2563eb;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: bold;
+      margin-top: 6px;
+    }
     .uyari {
       background: #fef3c7;
       border: 1px solid #f59e0b;
@@ -112,7 +122,7 @@
 
   <!-- ÜST MENÜ -->
   <div class="kutu">
-    <h1>Öğrenci Ders ve Test Merkezi</h1>
+    <h1>Coğrafya Ders ve Test Merkezi</h1>
     <p style="margin-bottom:0; color:#4b5563;">İstediğiniz bölümü seçerek ilerleyebilirsiniz:</p>
     <div class="menu-cubugu">
       <button type="button" id="btn-konular" class="menu-btn aktif" onclick="bolumAc('konular')">Konular</button>
@@ -124,13 +134,15 @@
   <!-- 1. BÖLÜM: KONULAR -->
   <div id="bolum-konular" class="kutu">
     <h2>Konu Anlatımları</h2>
-    <div id="konular-listesi"> <div class="kutu" id="pdf-notu">
-  <h2>Haftalık Ders Notu (PDF)</h2>
-  <p>PDF dosyasını yeni sekmede açabilir veya indirebilirsiniz:</p>
-  <a href="9-sinif-1-donem-1-sinav.pdf" target="_blank" style="display:inline-block; background:#2563eb; color:#fff; padding:10px 14px; border-radius:8px; text-decoration:none; font-weight:bold;">
-    PDF'i Yeni Sekmede Aç / İndir
-  </a>
-</div></div>
+    <div id="konular-listesi"></div>
+
+    <div class="konu-kart" id="pdf-notu">
+      <h3>Haftalık Ders Notu (PDF)</h3>
+      <p style="margin-bottom:8px;">PDF dosyasını yeni sekmede açabilir veya indirebilirsiniz:</p>
+      <a href="9-sinif-1-donem-1-sinav.pdf" target="_blank" rel="noopener" class="pdf-btn">
+        PDF'i Yeni Sekmede Aç / İndir
+      </a>
+    </div>
   </div>
 
   <!-- 2. BÖLÜM: ÇALIŞMA SORULARI -->
@@ -139,14 +151,6 @@
     <p style="color:#4b5563;">Önce kendi cevabınızı düşünün, ardından çözüm/cevap butonuna basın.</p>
     <div id="calisma-sorulari-listesi"></div>
   </div>
- <div class="konu-kart">
-  <h3>Haftalık Ders Notu (PDF)</h3>
-  <p>PDF'i doğrudan aşağıdan inceleyebilir veya yeni sekmede açabilirsiniz:</p>
-  <a href="akarsular-notu.pdf" target="_blank" style="display:inline-block; background:#2563eb; color:#fff; padding:10px 14px; border-radius:8px; text-decoration:none; font-weight:bold;">
-    PDF'i Yeni Sekmede Aç / İndir
-  </a>
-  <iframe src="akarsular-notu.pdf" style="width:100%; height:420px; border:1px solid #d1d5db; border-radius:8px; margin-top:12px;"></iframe>
-</div> 
 
   <!-- 3. BÖLÜM: CANLI QUIZ -->
   <div id="bolum-quiz" class="kutu gizli">
@@ -173,7 +177,7 @@
 
   <script>
     // ==========================================
-    // A. KONULAR (İstediğiniz kadar konu ekleyebilirsiniz)
+    // A. KONULAR
     // ==========================================
     const KONULAR = [
       {
@@ -187,12 +191,17 @@
     ];
 
     // ==========================================
-    // B. ÇALIŞMA SORULARI (Konu pekiştirme amaçlı)
+    // B. ÇALIŞMA SORULARI
     // ==========================================
     const CALISMA_SORULARI = [
       {
         soru: "Türkiye'deki akarsuların üzerinde taşımacılık ve ulaşıma elverişli olmamalarının temel nedeni nedir?",
-        secenekler: ["A) Yatak eğimlerinin ve akış hızlarının fazla olması", "B) Boylarının çok kısa olması", "C) Yazın tamamen kurumaları", "D) Sularının tuzlu olması"],
+        secenekler: [
+          "A) Yatak eğimlerinin ve akış hızlarının fazla olması",
+          "B) Boylarının çok kısa olması",
+          "C) Yazın tamamen kurumaları",
+          "D) Sularının tuzlu olması"
+        ],
         cevapMetni: "Doğru Cevap: A — Türkiye'de yükselti ve eğimin fazla olması akarsuların akış hızını artırır, bu da ulaşımı zorlaştırırken hidroelektrik enerji potansiyelini yükseltir."
       }
     ];
@@ -200,8 +209,7 @@
     // ==========================================
     // C. CANLI QUIZ AYARLARI
     // ==========================================
-    // Saat formatı: "YYYY-AA-GGTSaat:Dakika:Saniye+03:00"
-    const TEST_BASLANGIC = "2026-12-17T21:00:00+03:00";
+    const TEST_BASLANGIC = "2026-12-20T20:00:00+03:00";
 
     // dogru: 0 = A, 1 = B, 2 = C, 3 = D
     const QUIZ_SORULARI = [
@@ -217,7 +225,6 @@
       }
     ];
 
-    // Menü geçişi
     function bolumAc(ad) {
       ["konular", "sorular", "quiz"].forEach(b => {
         document.getElementById("bolum-" + b).classList.toggle("gizli", b !== ad);
@@ -225,7 +232,6 @@
       });
     }
 
-    // Konuları ekrana bas
     const konularListesi = document.getElementById("konular-listesi");
     KONULAR.forEach(k => {
       const div = document.createElement("div");
@@ -234,12 +240,11 @@
       konularListesi.appendChild(div);
     });
 
-    // Çalışma sorularını ekrana bas
     const calismaListesi = document.getElementById("calisma-sorulari-listesi");
     CALISMA_SORULARI.forEach((cs, idx) => {
       const div = document.createElement("div");
       div.className = "soru-kart";
-      let sikHtml = cs.secenekler.map(s => `<div style="margin:4px 0;">${s}</div>`).join("");
+      const sikHtml = cs.secenekler.map(s => `<div style="margin:4px 0;">${s}</div>`).join("");
       div.innerHTML = `
         <p><strong>Soru ${idx + 1}:</strong> ${cs.soru}</p>
         ${sikHtml}
@@ -253,7 +258,6 @@
       document.getElementById("cevap-" + idx).classList.toggle("gizli");
     }
 
-    // Quiz sorularını ekrana bas
     const quizSorulariAlani = document.getElementById("quiz-sorulari-alani");
     QUIZ_SORULARI.forEach((item, sIndex) => {
       const div = document.createElement("div");
@@ -271,7 +275,6 @@
       quizSorulariAlani.appendChild(div);
     });
 
-    // Saat ve geri sayım kontrolü
     const hedefZaman = new Date(TEST_BASLANGIC).getTime();
     const beklemeAlani = document.getElementById("bekleme-alani");
     const beklemeMetni = document.getElementById("bekleme-metni");
@@ -301,7 +304,6 @@
     zamanKontrol();
     setInterval(zamanKontrol, 1000);
 
-    // Puan hesaplama
     quizFormu.addEventListener("submit", function (e) {
       e.preventDefault();
       const ogrenci = document.getElementById("ogrenci-adi").value.trim();
