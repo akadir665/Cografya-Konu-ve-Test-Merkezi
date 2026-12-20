@@ -89,6 +89,12 @@
       width: 100%;
       margin-top: 12px;
     }
+    .pdf-liste {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
     .pdf-btn {
       display: inline-block;
       background: #2563eb;
@@ -97,7 +103,9 @@
       border-radius: 8px;
       text-decoration: none;
       font-weight: bold;
-      margin-top: 6px;
+    }
+    .pdf-btn.ikinci {
+      background: #0f766e;
     }
     .uyari {
       background: #fef3c7;
@@ -136,16 +144,17 @@
     <h2>Konu Anlatımları</h2>
     <div id="konular-listesi"></div>
 
-    <div class="konu-kart" id="pdf-notu"><div class="konu-kart" id="pdf-notu">
-  <h3>Ders Notları ve Sınav PDF'leri</h3>
-  <p style="margin-bottom:10px;">İstediğiniz PDF dosyasını yeni sekmede açabilir veya indirebilirsiniz:</p>
-  <div id="pdf-listesi" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
-</div>
-      <h3>Haftalık Ders Notu (PDF)</h3>
-      <p style="margin-bottom:8px;">PDF dosyasını yeni sekmede açabilir veya indirebilirsiniz:</p>
-      <a href="9-sinif-1-donem-1-sinav.pdf" target="_blank" rel="noopener" class="pdf-btn">
-        PDF'i Yeni Sekmede Aç / İndir
-      </a>
+    <div class="konu-kart" id="pdf-notu">
+      <h3>Ders Notları ve Sınav PDF'leri</h3>
+      <p style="margin-bottom:8px;">İstediğiniz PDF dosyasını yeni sekmede açabilir veya indirebilirsiniz:</p>
+      <div id="pdf-listesi" class="pdf-liste">
+        <a href="9-sinif-1-donem-1-sinav.pdf" target="_blank" rel="noopener" class="pdf-btn">
+          9. Sınıf 1. Dönem 1. Sınav (PDF)
+        </a>
+        <a href="11-sinif-1-donem-1-sinav.pdf" target="_blank" rel="noopener" class="pdf-btn ikinci">
+          11. Sınıf 1. Dönem 1. Sınav (PDF)
+        </a>
+      </div>
     </div>
   </div>
 
@@ -191,26 +200,19 @@
       {
         baslik: "2. Türkiye'de Göller",
         ozet: "Göller oluşumlarına göre tektonik, karstik, buzul, volkanik ve set gölleri olarak gruplandırılır. Van Gölü, Türkiye'nin en büyük gölüdür ve suları sodalıdır."
-      }    const PDF_LISTESI = [
+      }
+    ];
+
+    // ==========================================
+    // B. PDF LİSTESİ (Yeni PDF ekleyince buraya 1 satır ekleyin)
+    // ==========================================
+    const PDF_LISTESI = [
       { baslik: "9. Sınıf 1. Dönem 1. Sınav (PDF)", dosya: "9-sinif-1-donem-1-sinav.pdf" },
       { baslik: "11. Sınıf 1. Dönem 1. Sınav (PDF)", dosya: "11-sinif-1-donem-1-sinav.pdf" }
     ];
 
-    const pdfListesiEl = document.getElementById("pdf-listesi");
-    PDF_LISTESI.forEach((p, i) => {
-      const a = document.createElement("a");
-      a.href = p.dosya;
-      a.target = "_blank";
-      a.rel = "noopener";
-      a.className = "pdf-btn";
-      a.textContent = p.baslik;
-      if (i % 2 === 1) a.style.background = "#0f766e";
-      pdfListesiEl.appendChild(a);
-    });
-    ];
-
     // ==========================================
-    // B. ÇALIŞMA SORULARI
+    // C. ÇALIŞMA SORULARI
     // ==========================================
     const CALISMA_SORULARI = [
       {
@@ -226,7 +228,7 @@
     ];
 
     // ==========================================
-    // C. CANLI QUIZ AYARLARI
+    // D. CANLI QUIZ AYARLARI
     // ==========================================
     const TEST_BASLANGIC = "2026-12-20T20:00:00+03:00";
 
@@ -258,6 +260,20 @@
       div.innerHTML = `<h3>${k.baslik}</h3><p style="margin-bottom:0; line-height:1.5;">${k.ozet}</p>`;
       konularListesi.appendChild(div);
     });
+
+    const pdfListesiEl = document.getElementById("pdf-listesi");
+    if (pdfListesiEl && Array.isArray(PDF_LISTESI) && PDF_LISTESI.length > 0) {
+      pdfListesiEl.innerHTML = "";
+      PDF_LISTESI.forEach((p, i) => {
+        const a = document.createElement("a");
+        a.href = p.dosya;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.className = i % 2 === 1 ? "pdf-btn ikinci" : "pdf-btn";
+        a.textContent = p.baslik;
+        pdfListesiEl.appendChild(a);
+      });
+    }
 
     const calismaListesi = document.getElementById("calisma-sorulari-listesi");
     CALISMA_SORULARI.forEach((cs, idx) => {
