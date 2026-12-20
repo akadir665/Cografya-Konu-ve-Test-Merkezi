@@ -191,7 +191,22 @@
       {
         baslik: "2. Türkiye'de Göller",
         ozet: "Göller oluşumlarına göre tektonik, karstik, buzul, volkanik ve set gölleri olarak gruplandırılır. Van Gölü, Türkiye'nin en büyük gölüdür ve suları sodalıdır."
-      }
+      }    const PDF_LISTESI = [
+      { baslik: "9. Sınıf 1. Dönem 1. Sınav (PDF)", dosya: "9-sinif-1-donem-1-sinav.pdf" },
+      { baslik: "11. Sınıf 1. Dönem 1. Sınav (PDF)", dosya: "11-sinif-1-donem-1-sinav.pdf" }
+    ];
+
+    const pdfListesiEl = document.getElementById("pdf-listesi");
+    PDF_LISTESI.forEach((p, i) => {
+      const a = document.createElement("a");
+      a.href = p.dosya;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.className = "pdf-btn";
+      a.textContent = p.baslik;
+      if (i % 2 === 1) a.style.background = "#0f766e";
+      pdfListesiEl.appendChild(a);
+    });
     ];
 
     // ==========================================
