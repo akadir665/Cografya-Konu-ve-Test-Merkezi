@@ -70,13 +70,25 @@
       font-size: 14px;
     }
     .secenek {
-      display: block;
+      display: flex;
+      align-items: center;
+      gap: 8px;
       padding: 12px;
       margin: 8px 0;
       border: 1px solid #d1d5db;
       border-radius: 8px;
       background: #fff;
       cursor: pointer;
+    }
+    .temizle-btn {
+      background: #f3f4f6;
+      color: #374151;
+      border: 1px solid #d1d5db;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      margin-top: 4px;
     }
     .gonder-btn {
       background: #2563eb;
@@ -85,6 +97,7 @@
       padding: 12px 18px;
       border-radius: 8px;
       font-size: 16px;
+      font-weight: bold;
       cursor: pointer;
       width: 100%;
       margin-top: 12px;
@@ -117,9 +130,23 @@
     .sonuc {
       background: #ecfdf5;
       border: 1px solid #10b981;
-      padding: 14px;
+      padding: 16px;
+      border-radius: 10px;
+      margin-top: 16px;
+      line-height: 1.6;
+    }
+    .ozet-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .ozet-kutu {
+      background: #ffffff;
+      border: 1px solid #a7f3d0;
       border-radius: 8px;
-      margin-top: 14px;
+      padding: 10px;
+      text-align: center;
     }
     .gizli {
       display: none;
@@ -165,9 +192,10 @@
     <div id="calisma-sorulari-listesi"></div>
   </div>
 
-  <!-- 3. BÖLÜM: CANLI QUIZ -->
+  <!-- 3. BÖLÜM: CANLI QUIZ (NET HESAPLAMALI) -->
   <div id="bolum-quiz" class="kutu gizli">
-    <h2>Canlı Quiz</h2>
+    <h2>Net Hesaplamalı Deneme Sınavı</h2>
+    <p style="color:#4b5563; margin-top:0;">4 yanlış 1 doğruyu götürür. Emin olmadığınız soruyu boş bırakabilirsiniz.</p>
 
     <div id="bekleme-alani" class="uyari">
       <div id="bekleme-metni">Test henüz başlamadı.</div>
@@ -175,14 +203,14 @@
     </div>
 
     <form id="quiz-formu" class="gizli">
-      <label style="display:block; margin-bottom:12px;">
-        <strong>Adınız Soyadınız veya Numaranız:</strong><br>
-        <input type="text" id="ogrenci-adi" required placeholder="Örn: Ayşe Demir - 215"
+      <label style="display:block; margin-bottom:14px;">
+        <strong>Adınız Soyadınız / Sınıf - No:</strong><br>
+        <input type="text" id="ogrenci-adi" required placeholder="Örn: Zeynep Kaya - 9/A - 142"
                style="width:100%; padding:10px; margin-top:6px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
       </label>
 
       <div id="quiz-sorulari-alani"></div>
-      <button type="submit" class="gonder-btn">Testi Bitir ve Puanımı Gör</button>
+      <button type="submit" class="gonder-btn">Sınavı Bitir ve Netimi Hesapla</button>
     </form>
 
     <div id="sonuc-alani" class="sonuc gizli"></div>
@@ -204,7 +232,7 @@
     ];
 
     // ==========================================
-    // B. PDF LİSTESİ (Yeni PDF ekleyince buraya 1 satır ekleyin)
+    // B. PDF LİSTESİ
     // ==========================================
     const PDF_LISTESI = [
       { baslik: "9. Sınıf 1. Dönem 1. Sınav (PDF)", dosya: "9-sinif-1-donem-1-sinav.pdf" },
@@ -228,9 +256,13 @@
     ];
 
     // ==========================================
-    // D. CANLI QUIZ AYARLARI
+    // D. NET HESAPLAMALI QUIZ AYARLARI
     // ==========================================
-    const TEST_BASLANGIC = "2026-12-20T20:00:00+03:00";
+    // Başlangıç zamanı geçmişteyse quiz hemen açılır; ileri saat verirseniz geri sayım çalışır.
+    const TEST_BASLANGIC = "2026-12-20T12:00:00+03:00";
+
+    // 4 yanlış 1 doğruyu götürür -> 4. Sadece doğru sayılsın isterseniz 0 yapın.
+    const YANLIS_GOTURME_ORANI = 4;
 
     // dogru: 0 = A, 1 = B, 2 = C, 3 = D
     const QUIZ_SORULARI = [
@@ -243,6 +275,21 @@
         soru: "2) Türkiye'nin en büyük gölü hangisidir?",
         siklar: ["Tuz Gölü", "Beyşehir Gölü", "Van Gölü", "Eğirdir Gölü"],
         dogru: 2
+      },
+      {
+        soru: "3) Aşağıdakilerden hangisi bir set gölü örneğidir?",
+        siklar: ["Tortum Gölü", "Tuz Gölü", "Eğirdir Gölü", "Salda Gölü"],
+        dogru: 0
+      },
+      {
+        soru: "4) Akarsuların denize döküldüğü yerdeki ağız kesimi ile kaynağı arasındaki yükselti farkına ne denir?",
+        siklar: ["Debi", "Rejim", "Eğim", "Havza"],
+        dogru: 2
+      },
+      {
+        soru: "5) Aşağıdaki göllerden hangisi karstik (erime) kökenlidir?",
+        siklar: ["Uzungöl", "Kestel Gölü", "Çıldır Gölü", "İznik Gölü"],
+        dogru: 1
       }
     ];
 
@@ -293,22 +340,29 @@
       document.getElementById("cevap-" + idx).classList.toggle("gizli");
     }
 
+    const harfler = ["A", "B", "C", "D"];
     const quizSorulariAlani = document.getElementById("quiz-sorulari-alani");
     QUIZ_SORULARI.forEach((item, sIndex) => {
       const div = document.createElement("div");
-      div.style.marginBottom = "16px";
-      let html = `<p><strong>${item.soru}</strong></p>`;
+      div.className = "soru-kart";
+      let html = `<p style="margin-top:0;"><strong>${item.soru}</strong></p>`;
       item.siklar.forEach((sik, kIndex) => {
         html += `
           <label class="secenek">
-            <input type="radio" name="soru_${sIndex}" value="${kIndex}" required>
-            ${sik}
+            <input type="radio" name="soru_${sIndex}" value="${kIndex}">
+            <span><strong>${harfler[kIndex]})</strong> ${sik}</span>
           </label>
         `;
       });
+      html += `<button type="button" class="temizle-btn" onclick="secimiTemizle(${sIndex})">Seçimi Temizle (Boş Bırak)</button>`;
       div.innerHTML = html;
       quizSorulariAlani.appendChild(div);
     });
+
+    function secimiTemizle(sIndex) {
+      const secili = document.querySelector(`input[name="soru_${sIndex}"]:checked`);
+      if (secili) secili.checked = false;
+    }
 
     const hedefZaman = new Date(TEST_BASLANGIC).getTime();
     const beklemeAlani = document.getElementById("bekleme-alani");
@@ -342,23 +396,48 @@
     quizFormu.addEventListener("submit", function (e) {
       e.preventDefault();
       const ogrenci = document.getElementById("ogrenci-adi").value.trim();
-      let dogruSayisi = 0;
+      let dogru = 0;
+      let yanlis = 0;
+      let bos = 0;
+      let detaySatirlari = "";
 
       QUIZ_SORULARI.forEach((item, sIndex) => {
         const secilen = document.querySelector(`input[name="soru_${sIndex}"]:checked`);
-        if (secilen && Number(secilen.value) === item.dogru) {
-          dogruSayisi++;
+        const dogruHarf = harfler[item.dogru];
+
+        if (!secilen) {
+          bos++;
+          detaySatirlari += `<li>Soru ${sIndex + 1}: <strong>Boş</strong> (Doğru: ${dogruHarf})</li>`;
+        } else {
+          const verilen = Number(secilen.value);
+          if (verilen === item.dogru) {
+            dogru++;
+            detaySatirlari += `<li>Soru ${sIndex + 1}: <strong style="color:#0f766e;">Doğru</strong> (${harfler[verilen]})</li>`;
+          } else {
+            yanlis++;
+            detaySatirlari += `<li>Soru ${sIndex + 1}: <strong style="color:#b91c1c;">Yanlış</strong> (${harfler[verilen]} — Doğru: ${dogruHarf})</li>`;
+          }
         }
       });
 
-      const puan = Math.round((dogruSayisi / QUIZ_SORULARI.length) * 100);
+      const dusulen = YANLIS_GOTURME_ORANI > 0 ? yanlis / YANLIS_GOTURME_ORANI : 0;
+      const net = Number((dogru - dusulen).toFixed(2));
+      const puan = Math.max(0, Math.round((net / QUIZ_SORULARI.length) * 100));
+
       sonucAlani.classList.remove("gizli");
       sonucAlani.innerHTML = `
-        <strong>Test Tamamlandı!</strong><br>
-        Öğrenci: ${ogrenci}<br>
-        Doğru Sayısı: ${dogruSayisi} / ${QUIZ_SORULARI.length}<br>
-        Puan: <strong>${puan}</strong>
+        <h3 style="margin-bottom:4px;">Sınav Karne Özeti</h3>
+        <div><strong>Öğrenci:</strong> ${ogrenci}</div>
+        <div class="ozet-grid">
+          <div class="ozet-kutu"><div>Doğru</div><strong style="font-size:20px; color:#0f766e;">${dogru}</strong></div>
+          <div class="ozet-kutu"><div>Yanlış</div><strong style="font-size:20px; color:#b91c1c;">${yanlis}</strong></div>
+          <div class="ozet-kutu"><div>Boş</div><strong style="font-size:20px; color:#4b5563;">${bos}</strong></div>
+          <div class="ozet-kutu"><div>Net</div><strong style="font-size:22px; color:#1d4ed8;">${net}</strong></div>
+        </div>
+        <div><strong>Net Bazlı Puan (100 üzerinden):</strong> ${puan}</div>
+        <ul style="margin:10px 0 0 0; padding-left:18px; font-size:14px;">${detaySatirlari}</ul>
       `;
+      sonucAlani.scrollIntoView({ behavior: "smooth" });
     });
   </script>
 
