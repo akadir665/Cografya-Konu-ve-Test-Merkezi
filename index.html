@@ -5,144 +5,208 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Coğrafya Ders ve Test Merkezi</title>
   <style>
+    :root {
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --line: #dbe3ec;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --teal: #0f766e;
+      --amber-bg: #fffbeb;
+      --amber-line: #f59e0b;
+      --ok-bg: #ecfdf5;
+      --ok-line: #10b981;
+    }
+    * { box-sizing: border-box; }
     body {
-      font-family: Arial, sans-serif;
-      background: #f4f6f9;
+      font-family: system-ui, -apple-system, Arial, sans-serif;
+      background: linear-gradient(180deg, #e2e8f0 0%, var(--bg) 220px);
       margin: 0;
-      padding: 16px;
-      color: #1f2937;
+      padding: 14px;
+      color: var(--text);
     }
     .kutu {
-      max-width: 760px;
-      margin: 0 auto 18px auto;
-      background: #ffffff;
+      max-width: 820px;
+      margin: 0 auto 16px auto;
+      background: var(--card);
       padding: 20px;
-      border-radius: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
     }
-    h1, h2, h3 {
-      margin-top: 0;
-      color: #111827;
+    .ust-baslik {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 14px;
     }
+    h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+    h2 { margin: 0 0 8px 0; font-size: 19px; }
+    h3 { margin: 0 0 6px 0; font-size: 16px; }
+    .alt-yazi { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+
     .menu-cubugu {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 14px;
+    }
+    @media (min-width: 640px) {
+      .menu-cubugu { grid-template-columns: repeat(5, 1fr); }
     }
     .menu-btn {
-      background: #e5e7eb;
-      color: #111827;
-      border: none;
-      padding: 12px 10px;
-      border-radius: 8px;
-      font-size: 15px;
-      font-weight: bold;
+      background: var(--soft);
+      color: var(--text);
+      border: 1px solid var(--line);
+      padding: 11px 8px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
     .menu-btn.aktif {
-      background: #2563eb;
+      background: var(--primary);
+      border-color: var(--primary);
       color: #ffffff;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
     }
-    .konu-kart, .soru-kart {
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      padding: 14px;
+    .menu-btn:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+    @media (min-width: 640px) {
+      .menu-btn:last-child:nth-child(odd) { grid-column: auto; }
+    }
+
+    .kart, .konu-kart, .soru-kart {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 15px;
       margin-bottom: 14px;
-      background: #fafafa;
+      background: var(--soft);
     }
+    .harita-grid, .video-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .harita-grid, .video-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .iframe-cerceve {
+      position: relative;
+      width: 100%;
+      padding-top: 62%;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #0f172a;
+      margin: 10px 0;
+    }
+    .iframe-cerceve iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
     .soru-gorsel {
       display: block;
       max-width: 100%;
-      max-height: 260px;
+      max-height: 270px;
       width: auto;
       height: auto;
       margin: 10px auto 12px auto;
-      border-radius: 8px;
-      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      border: 1px solid var(--line);
       background: #ffffff;
     }
     .cevap-btn {
-      background: #0f766e;
+      background: var(--teal);
       color: #fff;
       border: none;
-      padding: 8px 12px;
-      border-radius: 6px;
+      padding: 9px 13px;
+      border-radius: 8px;
       font-size: 14px;
+      font-weight: 600;
       cursor: pointer;
       margin-top: 8px;
     }
     .cevap-aciklama {
       margin-top: 10px;
-      padding: 10px;
-      background: #ecfdf5;
-      border-left: 4px solid #10b981;
-      border-radius: 6px;
+      padding: 11px;
+      background: var(--ok-bg);
+      border-left: 4px solid var(--ok-line);
+      border-radius: 8px;
       font-size: 14px;
     }
     .secenek {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       padding: 12px;
       margin: 8px 0;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
       background: #fff;
       cursor: pointer;
     }
     .temizle-btn {
-      background: #f3f4f6;
-      color: #374151;
-      border: 1px solid #d1d5db;
-      padding: 6px 10px;
-      border-radius: 6px;
+      background: #fff;
+      color: var(--muted);
+      border: 1px solid #cbd5e1;
+      padding: 7px 11px;
+      border-radius: 8px;
       font-size: 13px;
       cursor: pointer;
       margin-top: 4px;
     }
     .gonder-btn {
-      background: #2563eb;
+      background: var(--primary);
       color: #fff;
       border: none;
-      padding: 12px 18px;
-      border-radius: 8px;
+      padding: 13px 18px;
+      border-radius: 10px;
       font-size: 16px;
-      font-weight: bold;
+      font-weight: 700;
       cursor: pointer;
       width: 100%;
       margin-top: 12px;
     }
-    .pdf-liste {
+    .pdf-liste, .aksiyon-satir {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 8px;
+      margin-top: 10px;
     }
-    .pdf-btn {
+    .btn-link {
       display: inline-block;
-      background: #2563eb;
+      background: var(--primary);
       color: #fff;
-      padding: 10px 14px;
+      padding: 9px 13px;
       border-radius: 8px;
       text-decoration: none;
-      font-weight: bold;
+      font-size: 14px;
+      font-weight: 600;
     }
-    .pdf-btn.ikinci {
-      background: #0f766e;
-    }
+    .btn-link.ikinci { background: var(--teal); }
     .uyari {
-      background: #fef3c7;
-      border: 1px solid #f59e0b;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-line);
       padding: 14px;
-      border-radius: 8px;
-      font-weight: bold;
+      border-radius: 10px;
+      font-weight: 700;
     }
     .sonuc {
-      background: #ecfdf5;
-      border: 1px solid #10b981;
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-line);
       padding: 16px;
-      border-radius: 10px;
+      border-radius: 12px;
       margin-top: 16px;
       line-height: 1.6;
     }
@@ -155,47 +219,66 @@
     .ozet-kutu {
       background: #ffffff;
       border: 1px solid #a7f3d0;
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 10px;
       text-align: center;
     }
-    .gizli {
-      display: none;
-    }
+    .gizli { display: none; }
   </style>
 </head>
 <body>
 
   <div class="kutu">
-    <h1>Coğrafya Ders ve Test Merkezi</h1>
-    <p style="margin-bottom:0; color:#4b5563;">İstediğiniz bölümü seçerek ilerleyebilirsiniz:</p>
+    <div class="ust-baslik">
+      <h1>Coğrafya Ders ve Test Merkezi</h1>
+      <p class="alt-yazi">Konu anlatımları, CBS haritaları, ders videoları, çalışma soruları ve net hesaplamalı quiz.</p>
+    </div>
     <div class="menu-cubugu">
       <button type="button" id="btn-konular" class="menu-btn aktif" data-bolum="konular">Konular</button>
+      <button type="button" id="btn-haritalar" class="menu-btn" data-bolum="haritalar">Haritalar</button>
+      <button type="button" id="btn-videolar" class="menu-btn" data-bolum="videolar">Videolar</button>
       <button type="button" id="btn-sorular" class="menu-btn" data-bolum="sorular">Sorular</button>
       <button type="button" id="btn-quiz" class="menu-btn" data-bolum="quiz">Canlı Quiz</button>
     </div>
   </div>
 
+  <!-- 1. KONULAR -->
   <div id="bolum-konular" class="kutu">
     <h2>Konu Anlatımları</h2>
     <div id="konular-listesi"></div>
 
     <div class="konu-kart" id="pdf-notu">
       <h3>Ders Notları ve Sınav PDF'leri</h3>
-      <p style="margin-bottom:8px;">İstediğiniz PDF dosyasını açabilir veya indirebilirsiniz:</p>
+      <p class="alt-yazi">İstediğiniz PDF dosyasını yeni sekmede açabilir veya indirebilirsiniz:</p>
       <div id="pdf-listesi" class="pdf-liste"></div>
     </div>
   </div>
 
+  <!-- 2. HARİTALAR -->
+  <div id="bolum-haritalar" class="kutu gizli">
+    <h2>CBS ve Etkileşimli Haritalar</h2>
+    <p class="alt-yazi">Derslerde kullandığınız harita kaynaklarını buradan açabilirsiniz.</p>
+    <div id="haritalar-listesi" class="harita-grid"></div>
+  </div>
+
+  <!-- 3. VİDEOLAR -->
+  <div id="bolum-videolar" class="kutu gizli">
+    <h2>Ders Videoları</h2>
+    <p class="alt-yazi">Konu tekrarı ve soru çözümleri için seçili video kayıtları.</p>
+    <div id="videolar-listesi" class="video-grid"></div>
+  </div>
+
+  <!-- 4. ÇALIŞMA SORULARI -->
   <div id="bolum-sorular" class="kutu gizli">
     <h2>Çalışma Soruları</h2>
-    <p style="color:#4b5563;">Önce kendi cevabınızı düşünün, ardından çözüm/cevap butonuna basın.</p>
+    <p class="alt-yazi">Önce kendi cevabınızı düşünün, ardından çözüm/cevap butonuna basın.</p>
     <div id="calisma-sorulari-listesi"></div>
   </div>
 
+  <!-- 5. CANLI QUIZ -->
   <div id="bolum-quiz" class="kutu gizli">
     <h2>Net Hesaplamalı Deneme Sınavı</h2>
-    <p style="color:#4b5563; margin-top:0;">4 yanlış 1 doğruyu götürür. Emin olmadığınız soruyu boş bırakabilirsiniz.</p>
+    <p class="alt-yazi">4 yanlış 1 doğruyu götürür. Emin olmadığınız soruyu boş bırakabilirsiniz.</p>
 
     <div id="bekleme-alani" class="uyari">
       <div id="bekleme-metni">Test henüz başlamadı.</div>
@@ -206,7 +289,7 @@
       <label style="display:block; margin-bottom:14px;">
         <strong>Adınız Soyadınız / Sınıf - No:</strong><br>
         <input type="text" id="ogrenci-adi" required placeholder="Örn: Zeynep Kaya - 9/A - 142"
-               style="width:100%; padding:10px; margin-top:6px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+               style="width:100%; padding:11px; margin-top:6px; border:1px solid #cbd5e1; border-radius:10px;">
       </label>
 
       <div id="quiz-sorulari-alani"></div>
@@ -234,6 +317,38 @@
         { baslik: "11. Sınıf 1. Dönem 1. Sınav (PDF)", dosya: "./11-sinif-1-donem-1-sinav.pdf" }
       ];
 
+      // Harita bağlantıları: embedUrl varsa kart içinde gömülür, yoksa dış bağlantı açılır.
+      const HARITALAR = [
+        {
+          baslik: "OGM Materyal CBS",
+          aciklama: "Orman, bitki örtüsü ve arazi katmanlarını incelemek için resmi CBS portalı.",
+          url: "https://cbs.ogm.gov.tr/",
+          embedUrl: ""
+        },
+        {
+          baslik: "Google Earth Web",
+          aciklama: "3B topoğrafya, vadi ve havza incelemeleri için tarayıcı görünümü.",
+          url: "https://earth.google.com/web/",
+          embedUrl: ""
+        }
+      ];
+
+      // Video listesi: YouTube paylaşım linkinin embed karşılığını ekleyin (örn: https://www.youtube.com/embed/VIDEO_ID)
+      const VIDEOLAR = [
+        {
+          baslik: "Atmosfer ve Basınç — Konu Tekrarı",
+          aciklama: "İzobar haritaları, meltemler ve rüzgâr yönü için video bağlantısını buraya ekleyin.",
+          embedUrl: "",
+          url: "https://www.youtube.com/"
+        },
+        {
+          baslik: "Türkiye'de Akarsular ve Göller",
+          aciklama: "Soru çözüm kaydı eklendiğinde doğrudan sayfa içinde oynatılır.",
+          embedUrl: "",
+          url: "https://www.youtube.com/"
+        }
+      ];
+
       const CALISMA_SORULARI = [
         {
           soru: "Türkiye'deki akarsuların üzerinde taşımacılık ve ulaşıma elverişli olmamalarının temel nedeni nedir?",
@@ -254,13 +369,7 @@
       const QUIZ_SORULARI = [
         {
           soru: "1) Sıcaklık, genel olarak Ekvator'dan kutuplara doğru azalır. Bu durumun temel nedeni aşağıdakilerden hangisidir?",
-          siklar: [
-            "Eksen eğikliği",
-            "Dünya'nın şekli",
-            "Okyanus akıntıları",
-            "Yörüngenin elips olması",
-            "Kara ve denizlerin dağılışı"
-          ],
+          siklar: ["Eksen eğikliği", "Dünya'nın şekli", "Okyanus akıntıları", "Yörüngenin elips olması", "Kara ve denizlerin dağılışı"],
           dogru: 1
         },
         {
@@ -309,13 +418,7 @@
         },
         {
           soru: "8) Rüzgâr hızı üzerinde I. Günlük hareket, II. Basınç merkezleri arası uzaklık, III. Basınç farkı, IV. Yer şekilleri, V. Mutlak konum faktörlerinden hangileri etkili değildir?",
-          siklar: [
-            "Yalnız I",
-            "I ve V",
-            "Yalnız V",
-            "II ve IV (PDF'de kesik - kontrol edin)",
-            "II ve IV (PDF'de kesik - kontrol edin)"
-          ],
+          siklar: ["Yalnız I", "I ve V", "Yalnız V", "II ve IV (PDF'de kesik - kontrol edin)", "II ve IV (PDF'de kesik - kontrol edin)"],
           dogru: 2
         },
         {
@@ -344,8 +447,10 @@
         }
       ];
 
+      const BOLUMLER = ["konular", "haritalar", "videolar", "sorular", "quiz"];
+
       function bolumAc(ad) {
-        ["konular", "sorular", "quiz"].forEach(function (b) {
+        BOLUMLER.forEach(function (b) {
           document.getElementById("bolum-" + b).classList.toggle("gizli", b !== ad);
           document.getElementById("btn-" + b).classList.toggle("aktif", b === ad);
         });
@@ -361,7 +466,7 @@
       KONULAR.forEach(function (k) {
         const div = document.createElement("div");
         div.className = "konu-kart";
-        div.innerHTML = "<h3>" + k.baslik + "</h3><p style='margin-bottom:0; line-height:1.5;'>" + k.ozet + "</p>";
+        div.innerHTML = "<h3>" + k.baslik + "</h3><p class='alt-yazi'>" + k.ozet + "</p>";
         konularListesi.appendChild(div);
       });
 
@@ -371,9 +476,41 @@
         a.href = p.dosya;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.className = i % 2 === 1 ? "pdf-btn ikinci" : "pdf-btn";
+        a.className = i % 2 === 1 ? "btn-link ikinci" : "btn-link";
         a.textContent = p.baslik;
         pdfListesiEl.appendChild(a);
+      });
+
+      const haritalarListesi = document.getElementById("haritalar-listesi");
+      HARITALAR.forEach(function (h, i) {
+        const div = document.createElement("div");
+        div.className = "kart";
+        let embedHtml = "";
+        if (h.embedUrl) {
+          embedHtml = "<div class='iframe-cerceve'><iframe src='" + h.embedUrl + "' loading='lazy' allowfullscreen></iframe></div>";
+        }
+        div.innerHTML =
+          "<h3>" + h.baslik + "</h3>" +
+          "<p class='alt-yazi'>" + h.aciklama + "</p>" +
+          embedHtml +
+          "<div class='aksiyon-satir'><a href='" + h.url + "' target='_blank' rel='noopener noreferrer' class='btn-link " + (i % 2 === 1 ? "ikinci" : "") + "'>Haritayı Aç</a></div>";
+        haritalarListesi.appendChild(div);
+      });
+
+      const videolarListesi = document.getElementById("videolar-listesi");
+      VIDEOLAR.forEach(function (v, i) {
+        const div = document.createElement("div");
+        div.className = "kart";
+        let embedHtml = "";
+        if (v.embedUrl) {
+          embedHtml = "<div class='iframe-cerceve'><iframe src='" + v.embedUrl + "' loading='lazy' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture' allowfullscreen></iframe></div>";
+        }
+        div.innerHTML =
+          "<h3>" + v.baslik + "</h3>" +
+          "<p class='alt-yazi'>" + v.aciklama + "</p>" +
+          embedHtml +
+          "<div class='aksiyon-satir'><a href='" + v.url + "' target='_blank' rel='noopener noreferrer' class='btn-link " + (i % 2 === 1 ? "ikinci" : "") + "'>YouTube'da Aç</a></div>";
+        videolarListesi.appendChild(div);
       });
 
       const calismaListesi = document.getElementById("calisma-sorulari-listesi");
@@ -394,8 +531,7 @@
       calismaListesi.addEventListener("click", function (e) {
         const btn = e.target.closest("[data-cevap]");
         if (!btn) return;
-        const idx = btn.getAttribute("data-cevap");
-        document.getElementById("cevap-" + idx).classList.toggle("gizli");
+        document.getElementById("cevap-" + btn.getAttribute("data-cevap")).classList.toggle("gizli");
       });
 
       const quizSorulariAlani = document.getElementById("quiz-sorulari-alani");
@@ -421,8 +557,7 @@
       quizSorulariAlani.addEventListener("click", function (e) {
         const btn = e.target.closest("[data-temizle]");
         if (!btn) return;
-        const sIndex = btn.getAttribute("data-temizle");
-        const secili = document.querySelector("input[name='soru_" + sIndex + "']:checked");
+        const secili = document.querySelector("input[name='soru_" + btn.getAttribute("data-temizle") + "']:checked");
         if (secili) secili.checked = false;
       });
 
@@ -438,12 +573,10 @@
         if (kalan > 0) {
           beklemeAlani.classList.remove("gizli");
           quizFormu.classList.add("gizli");
-
           const toplamSn = Math.floor(kalan / 1000);
           const saat = Math.floor(toplamSn / 3600);
           const dakika = Math.floor((toplamSn % 3600) / 60);
           const saniye = toplamSn % 60;
-
           beklemeMetni.textContent = "Test henüz başlamadı. Başlamasına kalan süre:";
           geriSayimEl.textContent = saat + " sa " + dakika + " dk " + saniye + " sn";
         } else {
@@ -458,50 +591,12 @@
       quizFormu.addEventListener("submit", function (e) {
         e.preventDefault();
         const ogrenci = document.getElementById("ogrenci-adi").value.trim();
-        let dogru = 0;
-        let yanlis = 0;
-        let bos = 0;
-        let detaySatirlari = "";
+        let dogru = 0, yanlis = 0, bos = 0, detaySatirlari = "";
 
         QUIZ_SORULARI.forEach(function (item, sIndex) {
           const secilen = document.querySelector("input[name='soru_" + sIndex + "']:checked");
           const dogruHarf = harfler[item.dogru];
-
           if (!secilen) {
             bos++;
-            detaySatirlari += "<li>Soru " + (sIndex + 1) + ": <strong>Boş</strong> (Doğru: " + dogruHarf + ")</li>";
-          } else {
-            const verilen = Number(secilen.value);
-            if (verilen === item.dogru) {
-              dogru++;
-              detaySatirlari += "<li>Soru " + (sIndex + 1) + ": <strong style='color:#0f766e;'>Doğru</strong> (" + harfler[verilen] + ")</li>";
-            } else {
-              yanlis++;
-              detaySatirlari += "<li>Soru " + (sIndex + 1) + ": <strong style='color:#b91c1c;'>Yanlış</strong> (" + harfler[verilen] + " — Doğru: " + dogruHarf + ")</li>";
-            }
-          }
-        });
-
-        const dusulen = YANLIS_GOTURME_ORANI > 0 ? yanlis / YANLIS_GOTURME_ORANI : 0;
-        const net = Number((dogru - dusulen).toFixed(2));
-        const puan = Math.max(0, Math.round((net / QUIZ_SORULARI.length) * 100));
-
-        sonucAlani.classList.remove("gizli");
-        sonucAlani.innerHTML =
-          "<h3 style='margin-bottom:4px;'>Sınav Karne Özeti</h3>" +
-          "<div><strong>Öğrenci:</strong> " + ogrenci + "</div>" +
-          "<div class='ozet-grid'>" +
-            "<div class='ozet-kutu'><div>Doğru</div><strong style='font-size:20px; color:#0f766e;'>" + dogru + "</strong></div>" +
-            "<div class='ozet-kutu'><div>Yanlış</div><strong style='font-size:20px; color:#b91c1c;'>" + yanlis + "</strong></div>" +
-            "<div class='ozet-kutu'><div>Boş</div><strong style='font-size:20px; color:#4b5563;'>" + bos + "</strong></div>" +
-            "<div class='ozet-kutu'><div>Net</div><strong style='font-size:22px; color:#1d4ed8;'>" + net + "</strong></div>" +
-          "</div>" +
-          "<div><strong>Net Bazlı Puan (100 üzerinden):</strong> " + puan + "</div>" +
-          "<ul style='margin:10px 0 0 0; padding-left:18px; font-size:14px;'>" + detaySatirlari + "</ul>";
-        sonucAlani.scrollIntoView({ behavior: "smooth" });
-      });
-    })();
-  </script>
-
-</body>
-</html>
+            detaySatirlari += "<li>Soru " + (sIndex + 1) + ":
+         
