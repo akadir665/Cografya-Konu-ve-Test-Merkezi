@@ -13,7 +13,6 @@
       --muted: #475569;
       --line: #dbe3ec;
       --primary: #1d4ed8;
-      --primary-dark: #1e3a8a;
       --teal: #0f766e;
       --amber-bg: #fffbeb;
       --amber-line: #f59e0b;
@@ -44,11 +43,10 @@
       border-bottom: 1px solid var(--line);
       padding-bottom: 14px;
     }
-    h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+    h1 { margin: 0; font-size: 22px; }
     h2 { margin: 0 0 8px 0; font-size: 19px; }
     h3 { margin: 0 0 6px 0; font-size: 16px; }
     .alt-yazi { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
-
     .menu-cubugu {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -67,21 +65,16 @@
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
     .menu-btn.aktif {
       background: var(--primary);
       border-color: var(--primary);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
     }
-    .menu-btn:last-child:nth-child(odd) {
-      grid-column: 1 / -1;
-    }
+    .menu-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
     @media (min-width: 640px) {
       .menu-btn:last-child:nth-child(odd) { grid-column: auto; }
     }
-
     .kart, .konu-kart, .soru-kart {
       border: 1px solid var(--line);
       border-radius: 12px;
@@ -100,7 +93,7 @@
     .iframe-cerceve {
       position: relative;
       width: 100%;
-      padding-top: 62%;
+      padding-top: 65%;
       border-radius: 10px;
       overflow: hidden;
       border: 1px solid var(--line);
@@ -114,7 +107,6 @@
       height: 100%;
       border: 0;
     }
-
     .soru-gorsel {
       display: block;
       max-width: 100%;
@@ -242,11 +234,9 @@
     </div>
   </div>
 
-  <!-- 1. KONULAR -->
   <div id="bolum-konular" class="kutu">
     <h2>Konu Anlatımları</h2>
     <div id="konular-listesi"></div>
-
     <div class="konu-kart" id="pdf-notu">
       <h3>Ders Notları ve Sınav PDF'leri</h3>
       <p class="alt-yazi">İstediğiniz PDF dosyasını yeni sekmede açabilir veya indirebilirsiniz:</p>
@@ -254,28 +244,24 @@
     </div>
   </div>
 
-  <!-- 2. HARİTALAR -->
   <div id="bolum-haritalar" class="kutu gizli">
     <h2>CBS ve Etkileşimli Haritalar</h2>
-    <p class="alt-yazi">Derslerde kullandığınız harita kaynaklarını buradan açabilirsiniz.</p>
+    <p class="alt-yazi">Dünya siyasi haritası ve ders kaynakları.</p>
     <div id="haritalar-listesi" class="harita-grid"></div>
   </div>
 
-  <!-- 3. VİDEOLAR -->
   <div id="bolum-videolar" class="kutu gizli">
     <h2>Ders Videoları</h2>
     <p class="alt-yazi">Konu tekrarı ve soru çözümleri için seçili video kayıtları.</p>
     <div id="videolar-listesi" class="video-grid"></div>
   </div>
 
-  <!-- 4. ÇALIŞMA SORULARI -->
   <div id="bolum-sorular" class="kutu gizli">
     <h2>Çalışma Soruları</h2>
     <p class="alt-yazi">Önce kendi cevabınızı düşünün, ardından çözüm/cevap butonuna basın.</p>
     <div id="calisma-sorulari-listesi"></div>
   </div>
 
-  <!-- 5. CANLI QUIZ -->
   <div id="bolum-quiz" class="kutu gizli">
     <h2>Net Hesaplamalı Deneme Sınavı</h2>
     <p class="alt-yazi">4 yanlış 1 doğruyu götürür. Emin olmadığınız soruyu boş bırakabilirsiniz.</p>
@@ -291,7 +277,6 @@
         <input type="text" id="ogrenci-adi" required placeholder="Örn: Zeynep Kaya - 9/A - 142"
                style="width:100%; padding:11px; margin-top:6px; border:1px solid #cbd5e1; border-radius:10px;">
       </label>
-
       <div id="quiz-sorulari-alani"></div>
       <button type="submit" class="gonder-btn">Sınavı Bitir ve Netimi Hesapla</button>
     </form>
@@ -317,8 +302,13 @@
         { baslik: "11. Sınıf 1. Dönem 1. Sınav (PDF)", dosya: "./11-sinif-1-donem-1-sinav.pdf" }
       ];
 
-      // Harita bağlantıları: embedUrl varsa kart içinde gömülür, yoksa dış bağlantı açılır.
       const HARITALAR = [
+        {
+          baslik: "Dünya Siyasi Haritası",
+          aciklama: "Ülke sınırlarını, kıtaları ve boğazları yakınlaştırıp inceleyebilirsiniz.",
+          url: "https://www.openstreetmap.org/#map=2/20/0",
+          embedUrl: "https://www.openstreetmap.org/export/embed.html?bbox=-180%2C-75%2C180%2C85&layer=mapnik"
+        },
         {
           baslik: "OGM Materyal CBS",
           aciklama: "Orman, bitki örtüsü ve arazi katmanlarını incelemek için resmi CBS portalı.",
@@ -333,7 +323,6 @@
         }
       ];
 
-      // Video listesi: YouTube paylaşım linkinin embed karşılığını ekleyin (örn: https://www.youtube.com/embed/VIDEO_ID)
       const VIDEOLAR = [
         {
           baslik: "Atmosfer ve Basınç — Konu Tekrarı",
@@ -487,7 +476,7 @@
         div.className = "kart";
         let embedHtml = "";
         if (h.embedUrl) {
-          embedHtml = "<div class='iframe-cerceve'><iframe src='" + h.embedUrl + "' loading='lazy' allowfullscreen></iframe></div>";
+          embedHtml = "<div class='iframe-cerceve'><iframe src='" + h.embedUrl + "' loading='lazy'></iframe></div>";
         }
         div.innerHTML =
           "<h3>" + h.baslik + "</h3>" +
@@ -634,4 +623,3 @@
 
 </body>
 </html>
-         
