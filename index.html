@@ -51,6 +51,17 @@
       margin-bottom: 14px;
       background: #fafafa;
     }
+    .soru-gorsel {
+      display: block;
+      max-width: 100%;
+      max-height: 260px;
+      width: auto;
+      height: auto;
+      margin: 10px auto 12px auto;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+    }
     .cevap-btn {
       background: #0f766e;
       color: #fff;
@@ -155,44 +166,33 @@
 </head>
 <body>
 
-  <!-- ÜST MENÜ -->
   <div class="kutu">
     <h1>Coğrafya Ders ve Test Merkezi</h1>
     <p style="margin-bottom:0; color:#4b5563;">İstediğiniz bölümü seçerek ilerleyebilirsiniz:</p>
     <div class="menu-cubugu">
-      <button type="button" id="btn-konular" class="menu-btn aktif" onclick="bolumAc('konular')">Konular</button>
-      <button type="button" id="btn-sorular" class="menu-btn" onclick="bolumAc('sorular')">Sorular</button>
-      <button type="button" id="btn-quiz" class="menu-btn" onclick="bolumAc('quiz')">Canlı Quiz</button>
+      <button type="button" id="btn-konular" class="menu-btn aktif" data-bolum="konular">Konular</button>
+      <button type="button" id="btn-sorular" class="menu-btn" data-bolum="sorular">Sorular</button>
+      <button type="button" id="btn-quiz" class="menu-btn" data-bolum="quiz">Canlı Quiz</button>
     </div>
   </div>
 
-  <!-- 1. BÖLÜM: KONULAR -->
   <div id="bolum-konular" class="kutu">
     <h2>Konu Anlatımları</h2>
     <div id="konular-listesi"></div>
 
     <div class="konu-kart" id="pdf-notu">
       <h3>Ders Notları ve Sınav PDF'leri</h3>
-      <p style="margin-bottom:8px;">İstediğiniz PDF dosyasını yeni sekmede açabilir veya indirebilirsiniz:</p>
-      <div id="pdf-listesi" class="pdf-liste">
-        <a href="9-sinif-1-donem-1-sinav.pdf" target="_blank" rel="noopener" class="pdf-btn">
-          9. Sınıf 1. Dönem 1. Sınav (PDF)
-        </a>
-        <a href="11-sinif-1-donem-1-sinav.pdf" target="_blank" rel="noopener" class="pdf-btn ikinci">
-          11. Sınıf 1. Dönem 1. Sınav (PDF)
-        </a>
-      </div>
+      <p style="margin-bottom:8px;">İstediğiniz PDF dosyasını açabilir veya indirebilirsiniz:</p>
+      <div id="pdf-listesi" class="pdf-liste"></div>
     </div>
   </div>
 
-  <!-- 2. BÖLÜM: ÇALIŞMA SORULARI -->
   <div id="bolum-sorular" class="kutu gizli">
     <h2>Çalışma Soruları</h2>
     <p style="color:#4b5563;">Önce kendi cevabınızı düşünün, ardından çözüm/cevap butonuna basın.</p>
     <div id="calisma-sorulari-listesi"></div>
   </div>
 
-  <!-- 3. BÖLÜM: CANLI QUIZ (NET HESAPLAMALI) -->
   <div id="bolum-quiz" class="kutu gizli">
     <h2>Net Hesaplamalı Deneme Sınavı</h2>
     <p style="color:#4b5563; margin-top:0;">4 yanlış 1 doğruyu götürür. Emin olmadığınız soruyu boş bırakabilirsiniz.</p>
@@ -217,293 +217,290 @@
   </div>
 
   <script>
-    // ==========================================
-    // A. KONULAR
-    // ==========================================
-    const KONULAR = [
-      {
-        baslik: "1. Türkiye'de Akarsular",
-        ozet: "Türkiye yüksek ve engebeli bir ülke olduğu için akarsuların akış hızı fazladır, hidroelektrik potansiyeli yüksektir ve yataklarında aşındırma gücü baskındır. Kızılırmak, tamamen Türkiye sınırları içinde doğup dökülen en uzun akarsudur."
-      },
-      {
-        baslik: "2. Türkiye'de Göller",
-        ozet: "Göller oluşumlarına göre tektonik, karstik, buzul, volkanik ve set gölleri olarak gruplandırılır. Van Gölü, Türkiye'nin en büyük gölüdür ve suları sodalıdır."
+    (function () {
+      const KONULAR = [
+        {
+          baslik: "1. Türkiye'de Akarsular",
+          ozet: "Türkiye yüksek ve engebeli bir ülke olduğu için akarsuların akış hızı fazladır, hidroelektrik potansiyeli yüksektir ve yataklarında aşındırma gücü baskındır. Kızılırmak, tamamen Türkiye sınırları içinde doğup dökülen en uzun akarsudur."
+        },
+        {
+          baslik: "2. Türkiye'de Göller",
+          ozet: "Göller oluşumlarına göre tektonik, karstik, buzul, volkanik ve set gölleri olarak gruplandırılır. Van Gölü, Türkiye'nin en büyük gölüdür ve suları sodalıdır."
+        }
+      ];
+
+      const PDF_LISTESI = [
+        { baslik: "9. Sınıf 1. Dönem 1. Sınav (PDF)", dosya: "./9-sinif-1-donem-1-sinav.pdf" },
+        { baslik: "11. Sınıf 1. Dönem 1. Sınav (PDF)", dosya: "./11-sinif-1-donem-1-sinav.pdf" }
+      ];
+
+      const CALISMA_SORULARI = [
+        {
+          soru: "Türkiye'deki akarsuların üzerinde taşımacılık ve ulaşıma elverişli olmamalarının temel nedeni nedir?",
+          secenekler: [
+            "A) Yatak eğimlerinin ve akış hızlarının fazla olması",
+            "B) Boylarının çok kısa olması",
+            "C) Yazın tamamen kurumaları",
+            "D) Sularının tuzlu olması"
+          ],
+          cevapMetni: "Doğru Cevap: A — Türkiye'de yükselti ve eğimin fazla olması akarsuların akış hızını artırır, bu da ulaşımı zorlaştırırken hidroelektrik enerji potansiyelini yükseltir."
+        }
+      ];
+
+      const TEST_BASLANGIC = "2026-12-20T12:00:00+03:00";
+      const YANLIS_GOTURME_ORANI = 4;
+      const harfler = ["A", "B", "C", "D", "E"];
+
+      const QUIZ_SORULARI = [
+        {
+          soru: "1) Sıcaklık, genel olarak Ekvator'dan kutuplara doğru azalır. Bu durumun temel nedeni aşağıdakilerden hangisidir?",
+          siklar: [
+            "Eksen eğikliği",
+            "Dünya'nın şekli",
+            "Okyanus akıntıları",
+            "Yörüngenin elips olması",
+            "Kara ve denizlerin dağılışı"
+          ],
+          dogru: 1
+        },
+        {
+          soru: "2) Mevsimlere göre yön değiştiren devirli rüzgârlar aşağıdaki hangi iklim tipinin ortaya çıkmasında etkili olmuştur?",
+          siklar: ["Savan", "Muson", "Tundra", "Karasal", "Okyanus"],
+          dogru: 1
+        },
+        {
+          soru: "3) Aşağıda atmosfer basıncı ile ilgili verilen bilgilerden hangisi yanlıştır?",
+          siklar: [
+            "Sıcaklığa bağlı oluşan basınç termiktir.",
+            "Basınç farkı rüzgârı oluşturur.",
+            "Yükselti ile basınç arasında doğru orantı vardır.",
+            "Dünya'nın günlük hareketinin sonucunda oluşan basınç dinamiktir.",
+            "Basınç ile yer çekimi arasında doğru orantı vardır."
+          ],
+          dogru: 2
+        },
+        {
+          soru: "4) Şekildeki basınç merkezi (oklar merkeze doğru) ile ilgili I. Alçak basınç alanıdır, II. Karalar üzerinde oluşmuştur, III. Kuzey Yarım Küre'deki bir merkeze aittir, IV. Günlük hareketle oluşmuştur yargılarından hangileri kesinlikle doğrudur?",
+          siklar: ["Yalnız I", "I ve III", "Yalnız III", "II ve III", "II ve IV"],
+          dogru: 1
+        },
+        {
+          soru: "5) Yatay ve dikey yönlü hava hareketleri gösterilen şekillerden hangileri alçak basınç merkezlerini göstermektedir?",
+          gorsel: "soru-5.png",
+          siklar: ["I ve IV", "II ve IV", "I ve III", "Yalnız IV", "II ve III"],
+          dogru: 0
+        },
+        {
+          soru: "6) Aşağıdakilerden hangisi, kara ve denizlerin ısınma özelliklerinin farklı olmasından dolayı ortaya çıkan bir durum değildir?",
+          siklar: [
+            "Fransa'da güneyden esen rüzgârların sıcaklığı arttırması.",
+            "Denizden gelen rüzgârların komşu karalar üzerinde yazın serinletici, kışın ılıtıcı etki yapması.",
+            "Geceleri rüzgârların karadan denize doğru esmesi.",
+            "Muson rüzgârlarının yazın denizden karaya, kışın karadan denize esmesi.",
+            "Kuzey Yarım Küre'de ortalama sıcaklığın Güney Yarım Küre'den fazla olması."
+          ],
+          dogru: 0
+        },
+        {
+          soru: "7) Haritada karaların genelinde alçak basınç (AB), okyanuslarda yüksek basınç (YB) alanlarının dağılışı gösterilmiştir. Bu durum hangi ayda yaşanır?",
+          gorsel: "soru-7.png",
+          siklar: ["Ocak", "Temmuz", "Kasım", "Aralık", "Eylül"],
+          dogru: 1
+        },
+        {
+          soru: "8) Rüzgâr hızı üzerinde I. Günlük hareket, II. Basınç merkezleri arası uzaklık, III. Basınç farkı, IV. Yer şekilleri, V. Mutlak konum faktörlerinden hangileri etkili değildir?",
+          siklar: [
+            "Yalnız I",
+            "I ve V",
+            "Yalnız V",
+            "II ve IV (PDF'de kesik - kontrol edin)",
+            "II ve IV (PDF'de kesik - kontrol edin)"
+          ],
+          dogru: 2
+        },
+        {
+          soru: "9) Eş basınç (izobar) değerleri verilen I ve II. merkezlerle ilgili aşağıdakilerden hangisine ulaşılamaz?",
+          gorsel: "soru-9.png",
+          siklar: [
+            "Basınç merkezlerinin sıcaklığı aynıdır.",
+            "Rüzgâr, her iki merkezde de kuzeybatıdan güneydoğuya eser.",
+            "Rüzgâr hızının en fazla olduğu merkez II'dir.",
+            "II. merkezdeki basınç farkı I. merkezden fazladır.",
+            "Merkezlerin hangi yarım kürede olduğu bilinemez."
+          ],
+          dogru: 0
+        },
+        {
+          soru: "10) Gün içinde yatay hava hareketinin yönündeki değişimin (meltem) temel nedeni aşağıdakilerden hangisidir?",
+          gorsel: "soru-10.png",
+          siklar: [
+            "Basınç merkezleri arasındaki mesafenin değişmesi",
+            "Gece ve gündüz süresinin farklı olması",
+            "Yatay hava hareketinin etki alanının genişlemesi",
+            "Basınç merkezlerinin yön değiştirmesi",
+            "Sürtünmenin artması"
+          ],
+          dogru: 3
+        }
+      ];
+
+      function bolumAc(ad) {
+        ["konular", "sorular", "quiz"].forEach(function (b) {
+          document.getElementById("bolum-" + b).classList.toggle("gizli", b !== ad);
+          document.getElementById("btn-" + b).classList.toggle("aktif", b === ad);
+        });
       }
-    ];
 
-    // ==========================================
-    // B. PDF LİSTESİ
-    // ==========================================
-    const PDF_LISTESI = [
-      { baslik: "9. Sınıf 1. Dönem 1. Sınav (PDF)", dosya: "9-sinif-1-donem-1-sinav.pdf" },
-      { baslik: "11. Sınıf 1. Dönem 1. Sınav (PDF)", dosya: "11-sinif-1-donem-1-sinav.pdf" }
-    ];
-
-    // ==========================================
-    // C. ÇALIŞMA SORULARI
-    // ==========================================
-    const CALISMA_SORULARI = [
-      {
-        soru: "Türkiye'deki akarsuların üzerinde taşımacılık ve ulaşıma elverişli olmamalarının temel nedeni nedir?",
-        secenekler: [
-          "A) Yatak eğimlerinin ve akış hızlarının fazla olması",
-          "B) Boylarının çok kısa olması",
-          "C) Yazın tamamen kurumaları",
-          "D) Sularının tuzlu olması"
-        ],
-        cevapMetni: "Doğru Cevap: A — Türkiye'de yükselti ve eğimin fazla olması akarsuların akış hızını artırır, bu da ulaşımı zorlaştırırken hidroelektrik enerji potansiyelini yükseltir."
-      }
-    ];
-
-    // ==========================================
-    // D. NET HESAPLAMALI QUIZ AYARLARI
-    // ==========================================
-    // Başlangıç zamanı geçmişteyse quiz hemen açılır; ileri saat verirseniz geri sayım çalışır.
-    const TEST_BASLANGIC = "2026-12-20T12:00:00+03:00";
-
-    // 4 yanlış 1 doğruyu götürür -> 4. Sadece doğru sayılsın isterseniz 0 yapın.
-    const YANLIS_GOTURME_ORANI = 4;
-
-    // dogru: 0 = A, 1 = B, 2 = C, 3 = D
-        const QUIZ_SORULARI = [
-      {
-        soru: "1) Sıcaklık, genel olarak Ekvator'dan kutuplara doğru azalır. Bu durumun temel nedeni aşağıdakilerden hangisidir?",
-        siklar: [
-          "Eksen eğikliği",
-          "Dünya'nın şekli",
-          "Okyanus akıntıları",
-          "Yörüngenin elips olması",
-          "Kara ve denizlerin dağılışı"
-        ],
-        dogru: 1
-      },
-      {
-        soru: "2) Mevsimlere göre yön değiştiren devirli rüzgârlar aşağıdaki hangi iklim tipinin ortaya çıkmasında etkili olmuştur?",
-        siklar: ["Savan", "Muson", "Tundra", "Karasal", "Okyanus"],
-        dogru: 1
-      },
-      {
-        soru: "3) Aşağıda atmosfer basıncı ile ilgili verilen bilgilerden hangisi yanlıştır?",
-        siklar: [
-          "Sıcaklığa bağlı oluşan basınç termiktir.",
-          "Basınç farkı rüzgârı oluşturur.",
-          "Yükselti ile basınç arasında doğru orantı vardır.",
-          "Dünya'nın günlük hareketinin sonucunda oluşan basınç dinamiktir.",
-          "Basınç ile yer çekimi arasında doğru orantı vardır."
-        ],
-        dogru: 2
-      },
-      {
-        soru: "4) Şekildeki basınç merkezi (oklar merkeze doğru) ile ilgili I. Alçak basınç alanıdır, II. Karalar üzerinde oluşmuştur, III. Kuzey Yarım Küre'deki bir merkeze aittir, IV. Günlük hareketle oluşmuştur yargılarından hangileri kesinlikle doğrudur?",
-        siklar: ["Yalnız I", "I ve III", "Yalnız III", "II ve III", "II ve IV"],
-        dogru: 1
-      },
-      {
-        soru: "5) Yatay ve dikey yönlü hava hareketleri gösterilen şekillerden hangileri alçak basınç merkezlerini göstermektedir?",
-        siklar: ["I ve IV", "II ve IV", "I ve III", "Yalnız IV", "II ve III"],
-        dogru: 0
-               gorsel: "soru-5.jpg", 
-      },
-      {
-        soru: "6) Aşağıdakilerden hangisi, kara ve denizlerin ısınma özelliklerinin farklı olmasından dolayı ortaya çıkan bir durum değildir?",
-        siklar: [
-          "Fransa'da güneyden esen rüzgârların sıcaklığı arttırması.",
-          "Denizden gelen rüzgârların komşu karalar üzerinde yazın serinletici, kışın ılıtıcı etki yapması.",
-          "Geceleri rüzgârların karadan denize doğru esmesi.",
-          "Muson rüzgârlarının yazın denizden karaya, kışın karadan denize esmesi.",
-          "Kuzey Yarım Küre'de ortalama sıcaklığın Güney Yarım Küre'den fazla olması."
-        ],
-        dogru: 0
-      },
-      {
-        soru: "7) Haritada karaların genelinde alçak basınç (AB), okyanuslarda yüksek basınç (YB) alanlarının dağılışı gösterilmiştir. Bu durum hangi ayda yaşanır?",
-        siklar: ["Ocak", "Temmuz", "Kasım", "Aralık", "Eylül"],
-        dogru: 1
-                gorsel: "soru-7.jpg”,
-      },
-      {
-        soru: "8) Rüzgâr hızı üzerinde I. Günlük hareket, II. Basınç merkezleri arası uzaklık, III. Basınç farkı, IV. Yer şekilleri, V. Mutlak konum faktörlerinden hangileri etkili değildir?",
-        siklar: [
-          "Yalnız I",
-          "I ve V",
-          "Yalnız V",
-          "II ve IV (PDF'de kesik - kontrol edin)",
-          "II ve IV (PDF'de kesik - kontrol edin)"
-        ],
-        dogru: 2
-      },
-      {
-        soru: "9) Eş basınç (izobar) değerleri verilen I ve II. merkezlerle ilgili aşağıdakilerden hangisine ulaşılamaz?",
-        siklar: [
-          "Basınç merkezlerinin sıcaklığı aynıdır.",
-          "Rüzgâr, her iki merkezde de kuzeybatıdan güneydoğuya eser.",
-          "Rüzgâr hızının en fazla olduğu merkez II'dir.",
-          "II. merkezdeki basınç farkı I. merkezden fazladır.",
-          "Merkezlerin hangi yarım kürede olduğu bilinemez."
-        ],
-        dogru: 0
-                gorsel: "soru-9.jpg”,
-      },
-      {
-        soru: "10) Gün içinde yatay hava hareketinin yönündeki değişimin (meltem) temel nedeni aşağıdakilerden hangisidir?",
-        siklar: [
-          "Basınç merkezleri arasındaki mesafenin değişmesi",
-          "Gece ve gündüz süresinin farklı olması",
-          "Yatay hava hareketinin etki alanının genişlemesi",
-          "Basınç merkezlerinin yön değiştirmesi",
-          "Sürtünmenin artması"
-        ],
-        dogru: 3
-                gorsel: "soru-10.jpg”,
-      }
-    ];
-
-    function bolumAc(ad) {
-      ["konular", "sorular", "quiz"].forEach(b => {
-        document.getElementById("bolum-" + b).classList.toggle("gizli", b !== ad);
-        document.getElementById("btn-" + b).classList.toggle("aktif", b === ad);
+      document.querySelectorAll(".menu-btn[data-bolum]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          bolumAc(btn.getAttribute("data-bolum"));
+        });
       });
-    }
 
-    const konularListesi = document.getElementById("konular-listesi");
-    KONULAR.forEach(k => {
-      const div = document.createElement("div");
-      div.className = "konu-kart";
-      div.innerHTML = `<h3>${k.baslik}</h3><p style="margin-bottom:0; line-height:1.5;">${k.ozet}</p>`;
-      konularListesi.appendChild(div);
-    });
+      const konularListesi = document.getElementById("konular-listesi");
+      KONULAR.forEach(function (k) {
+        const div = document.createElement("div");
+        div.className = "konu-kart";
+        div.innerHTML = "<h3>" + k.baslik + "</h3><p style='margin-bottom:0; line-height:1.5;'>" + k.ozet + "</p>";
+        konularListesi.appendChild(div);
+      });
 
-    const pdfListesiEl = document.getElementById("pdf-listesi");
-    if (pdfListesiEl && Array.isArray(PDF_LISTESI) && PDF_LISTESI.length > 0) {
-      pdfListesiEl.innerHTML = "";
-      PDF_LISTESI.forEach((p, i) => {
+      const pdfListesiEl = document.getElementById("pdf-listesi");
+      PDF_LISTESI.forEach(function (p, i) {
         const a = document.createElement("a");
         a.href = p.dosya;
         a.target = "_blank";
-        a.rel = "noopener";
+        a.rel = "noopener noreferrer";
         a.className = i % 2 === 1 ? "pdf-btn ikinci" : "pdf-btn";
         a.textContent = p.baslik;
         pdfListesiEl.appendChild(a);
       });
-    }
 
-    const calismaListesi = document.getElementById("calisma-sorulari-listesi");
-    CALISMA_SORULARI.forEach((cs, idx) => {
-      const div = document.createElement("div");
-      div.className = "soru-kart";
-      const sikHtml = cs.secenekler.map(s => `<div style="margin:4px 0;">${s}</div>`).join("");
-      div.innerHTML = `
-        <p><strong>Soru ${idx + 1}:</strong> ${cs.soru}</p>
-        ${sikHtml}
-        <button type="button" class="cevap-btn" onclick="cevapGoster(${idx})">Cevabı ve Açıklamayı Gör</button>
-        <div id="cevap-${idx}" class="cevap-aciklama gizli">${cs.cevapMetni}</div>
-      `;
-      calismaListesi.appendChild(div);
-    });
-
-    function cevapGoster(idx) {
-      document.getElementById("cevap-" + idx).classList.toggle("gizli");
-    }
-
-    const harfler = ["A", "B", "C", "D", "E"];
-    const quizSorulariAlani = document.getElementById("quiz-sorulari-alani");
-    QUIZ_SORULARI.forEach((item, sIndex) => {
-      const div = document.createElement("div");
-      div.className = "soru-kart";
-      let html = `<p style="margin-top:0;"><strong>${item.soru}</strong></p>`;
-      item.siklar.forEach((sik, kIndex) => {
-        html += `
-          <label class="secenek">
-            <input type="radio" name="soru_${sIndex}" value="${kIndex}">
-            <span><strong>${harfler[kIndex]})</strong> ${sik}</span>
-          </label>
-        `;
+      const calismaListesi = document.getElementById("calisma-sorulari-listesi");
+      CALISMA_SORULARI.forEach(function (cs, idx) {
+        const div = document.createElement("div");
+        div.className = "soru-kart";
+        const sikHtml = cs.secenekler.map(function (s) {
+          return "<div style='margin:4px 0;'>" + s + "</div>";
+        }).join("");
+        div.innerHTML =
+          "<p><strong>Soru " + (idx + 1) + ":</strong> " + cs.soru + "</p>" +
+          sikHtml +
+          "<button type='button' class='cevap-btn' data-cevap='" + idx + "'>Cevabı ve Açıklamayı Gör</button>" +
+          "<div id='cevap-" + idx + "' class='cevap-aciklama gizli'>" + cs.cevapMetni + "</div>";
+        calismaListesi.appendChild(div);
       });
-      html += `<button type="button" class="temizle-btn" onclick="secimiTemizle(${sIndex})">Seçimi Temizle (Boş Bırak)</button>`;
-      div.innerHTML = html;
-      quizSorulariAlani.appendChild(div);
-    });
 
-    function secimiTemizle(sIndex) {
-      const secili = document.querySelector(`input[name="soru_${sIndex}"]:checked`);
-      if (secili) secili.checked = false;
-    }
+      calismaListesi.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-cevap]");
+        if (!btn) return;
+        const idx = btn.getAttribute("data-cevap");
+        document.getElementById("cevap-" + idx).classList.toggle("gizli");
+      });
 
-    const hedefZaman = new Date(TEST_BASLANGIC).getTime();
-    const beklemeAlani = document.getElementById("bekleme-alani");
-    const beklemeMetni = document.getElementById("bekleme-metni");
-    const geriSayimEl = document.getElementById("geri-sayim");
-    const quizFormu = document.getElementById("quiz-formu");
-    const sonucAlani = document.getElementById("sonuc-alani");
-
-    function zamanKontrol() {
-      const kalan = hedefZaman - Date.now();
-      if (kalan > 0) {
-        beklemeAlani.classList.remove("gizli");
-        quizFormu.classList.add("gizli");
-
-        const toplamSn = Math.floor(kalan / 1000);
-        const saat = Math.floor(toplamSn / 3600);
-        const dakika = Math.floor((toplamSn % 3600) / 60);
-        const saniye = toplamSn % 60;
-
-        beklemeMetni.textContent = "Test henüz başlamadı. Başlamasına kalan süre:";
-        geriSayimEl.textContent = `${saat} sa ${dakika} dk ${saniye} sn`;
-      } else {
-        beklemeAlani.classList.add("gizli");
-        quizFormu.classList.remove("gizli");
-      }
-    }
-
-    zamanKontrol();
-    setInterval(zamanKontrol, 1000);
-
-    quizFormu.addEventListener("submit", function (e) {
-      e.preventDefault();
-      const ogrenci = document.getElementById("ogrenci-adi").value.trim();
-      let dogru = 0;
-      let yanlis = 0;
-      let bos = 0;
-      let detaySatirlari = "";
-
-      QUIZ_SORULARI.forEach((item, sIndex) => {
-        const secilen = document.querySelector(`input[name="soru_${sIndex}"]:checked`);
-        const dogruHarf = harfler[item.dogru];
-
-        if (!secilen) {
-          bos++;
-          detaySatirlari += `<li>Soru ${sIndex + 1}: <strong>Boş</strong> (Doğru: ${dogruHarf})</li>`;
-        } else {
-          const verilen = Number(secilen.value);
-          if (verilen === item.dogru) {
-            dogru++;
-            detaySatirlari += `<li>Soru ${sIndex + 1}: <strong style="color:#0f766e;">Doğru</strong> (${harfler[verilen]})</li>`;
-          } else {
-            yanlis++;
-            detaySatirlari += `<li>Soru ${sIndex + 1}: <strong style="color:#b91c1c;">Yanlış</strong> (${harfler[verilen]} — Doğru: ${dogruHarf})</li>`;
-          }
+      const quizSorulariAlani = document.getElementById("quiz-sorulari-alani");
+      QUIZ_SORULARI.forEach(function (item, sIndex) {
+        const div = document.createElement("div");
+        div.className = "soru-kart";
+        let html = "<p style='margin-top:0;'><strong>" + item.soru + "</strong></p>";
+        if (item.gorsel) {
+          html += "<img src='./" + item.gorsel + "' alt='Soru " + (sIndex + 1) + " görseli' class='soru-gorsel' loading='lazy'>";
         }
+        item.siklar.forEach(function (sik, kIndex) {
+          html +=
+            "<label class='secenek'>" +
+              "<input type='radio' name='soru_" + sIndex + "' value='" + kIndex + "'>" +
+              "<span><strong>" + harfler[kIndex] + ")</strong> " + sik + "</span>" +
+            "</label>";
+        });
+        html += "<button type='button' class='temizle-btn' data-temizle='" + sIndex + "'>Seçimi Temizle (Boş Bırak)</button>";
+        div.innerHTML = html;
+        quizSorulariAlani.appendChild(div);
       });
 
-      const dusulen = YANLIS_GOTURME_ORANI > 0 ? yanlis / YANLIS_GOTURME_ORANI : 0;
-      const net = Number((dogru - dusulen).toFixed(2));
-      const puan = Math.max(0, Math.round((net / QUIZ_SORULARI.length) * 100));
+      quizSorulariAlani.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-temizle]");
+        if (!btn) return;
+        const sIndex = btn.getAttribute("data-temizle");
+        const secili = document.querySelector("input[name='soru_" + sIndex + "']:checked");
+        if (secili) secili.checked = false;
+      });
 
-      sonucAlani.classList.remove("gizli");
-      sonucAlani.innerHTML = `
-        <h3 style="margin-bottom:4px;">Sınav Karne Özeti</h3>
-        <div><strong>Öğrenci:</strong> ${ogrenci}</div>
-        <div class="ozet-grid">
-          <div class="ozet-kutu"><div>Doğru</div><strong style="font-size:20px; color:#0f766e;">${dogru}</strong></div>
-          <div class="ozet-kutu"><div>Yanlış</div><strong style="font-size:20px; color:#b91c1c;">${yanlis}</strong></div>
-          <div class="ozet-kutu"><div>Boş</div><strong style="font-size:20px; color:#4b5563;">${bos}</strong></div>
-          <div class="ozet-kutu"><div>Net</div><strong style="font-size:22px; color:#1d4ed8;">${net}</strong></div>
-        </div>
-        <div><strong>Net Bazlı Puan (100 üzerinden):</strong> ${puan}</div>
-        <ul style="margin:10px 0 0 0; padding-left:18px; font-size:14px;">${detaySatirlari}</ul>
-      `;
-      sonucAlani.scrollIntoView({ behavior: "smooth" });
-    });
+      const hedefZaman = new Date(TEST_BASLANGIC).getTime();
+      const beklemeAlani = document.getElementById("bekleme-alani");
+      const beklemeMetni = document.getElementById("bekleme-metni");
+      const geriSayimEl = document.getElementById("geri-sayim");
+      const quizFormu = document.getElementById("quiz-formu");
+      const sonucAlani = document.getElementById("sonuc-alani");
+
+      function zamanKontrol() {
+        const kalan = hedefZaman - Date.now();
+        if (kalan > 0) {
+          beklemeAlani.classList.remove("gizli");
+          quizFormu.classList.add("gizli");
+
+          const toplamSn = Math.floor(kalan / 1000);
+          const saat = Math.floor(toplamSn / 3600);
+          const dakika = Math.floor((toplamSn % 3600) / 60);
+          const saniye = toplamSn % 60;
+
+          beklemeMetni.textContent = "Test henüz başlamadı. Başlamasına kalan süre:";
+          geriSayimEl.textContent = saat + " sa " + dakika + " dk " + saniye + " sn";
+        } else {
+          beklemeAlani.classList.add("gizli");
+          quizFormu.classList.remove("gizli");
+        }
+      }
+
+      zamanKontrol();
+      setInterval(zamanKontrol, 1000);
+
+      quizFormu.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const ogrenci = document.getElementById("ogrenci-adi").value.trim();
+        let dogru = 0;
+        let yanlis = 0;
+        let bos = 0;
+        let detaySatirlari = "";
+
+        QUIZ_SORULARI.forEach(function (item, sIndex) {
+          const secilen = document.querySelector("input[name='soru_" + sIndex + "']:checked");
+          const dogruHarf = harfler[item.dogru];
+
+          if (!secilen) {
+            bos++;
+            detaySatirlari += "<li>Soru " + (sIndex + 1) + ": <strong>Boş</strong> (Doğru: " + dogruHarf + ")</li>";
+          } else {
+            const verilen = Number(secilen.value);
+            if (verilen === item.dogru) {
+              dogru++;
+              detaySatirlari += "<li>Soru " + (sIndex + 1) + ": <strong style='color:#0f766e;'>Doğru</strong> (" + harfler[verilen] + ")</li>";
+            } else {
+              yanlis++;
+              detaySatirlari += "<li>Soru " + (sIndex + 1) + ": <strong style='color:#b91c1c;'>Yanlış</strong> (" + harfler[verilen] + " — Doğru: " + dogruHarf + ")</li>";
+            }
+          }
+        });
+
+        const dusulen = YANLIS_GOTURME_ORANI > 0 ? yanlis / YANLIS_GOTURME_ORANI : 0;
+        const net = Number((dogru - dusulen).toFixed(2));
+        const puan = Math.max(0, Math.round((net / QUIZ_SORULARI.length) * 100));
+
+        sonucAlani.classList.remove("gizli");
+        sonucAlani.innerHTML =
+          "<h3 style='margin-bottom:4px;'>Sınav Karne Özeti</h3>" +
+          "<div><strong>Öğrenci:</strong> " + ogrenci + "</div>" +
+          "<div class='ozet-grid'>" +
+            "<div class='ozet-kutu'><div>Doğru</div><strong style='font-size:20px; color:#0f766e;'>" + dogru + "</strong></div>" +
+            "<div class='ozet-kutu'><div>Yanlış</div><strong style='font-size:20px; color:#b91c1c;'>" + yanlis + "</strong></div>" +
+            "<div class='ozet-kutu'><div>Boş</div><strong style='font-size:20px; color:#4b5563;'>" + bos + "</strong></div>" +
+            "<div class='ozet-kutu'><div>Net</div><strong style='font-size:22px; color:#1d4ed8;'>" + net + "</strong></div>" +
+          "</div>" +
+          "<div><strong>Net Bazlı Puan (100 üzerinden):</strong> " + puan + "</div>" +
+          "<ul style='margin:10px 0 0 0; padding-left:18px; font-size:14px;'>" + detaySatirlari + "</ul>";
+        sonucAlani.scrollIntoView({ behavior: "smooth" });
+      });
+    })();
   </script>
 
 </body>
