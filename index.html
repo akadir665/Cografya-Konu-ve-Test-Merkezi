@@ -265,31 +265,92 @@
     const YANLIS_GOTURME_ORANI = 4;
 
     // dogru: 0 = A, 1 = B, 2 = C, 3 = D
-    const QUIZ_SORULARI = [
+        const QUIZ_SORULARI = [
       {
-        soru: "1) Tamamen Türkiye sınırları içinde kalan en uzun akarsu hangisidir?",
-        siklar: ["Fırat", "Kızılırmak", "Sakarya", "Meriç"],
+        soru: "1) Sıcaklık, genel olarak Ekvator'dan kutuplara doğru azalır. Bu durumun temel nedeni aşağıdakilerden hangisidir?",
+        siklar: [
+          "Eksen eğikliği",
+          "Dünya'nın şekli",
+          "Okyanus akıntıları",
+          "Yörüngenin elips olması",
+          "Kara ve denizlerin dağılışı"
+        ],
         dogru: 1
       },
       {
-        soru: "2) Türkiye'nin en büyük gölü hangisidir?",
-        siklar: ["Tuz Gölü", "Beyşehir Gölü", "Van Gölü", "Eğirdir Gölü"],
+        soru: "2) Mevsimlere göre yön değiştiren devirli rüzgârlar aşağıdaki hangi iklim tipinin ortaya çıkmasında etkili olmuştur?",
+        siklar: ["Savan", "Muson", "Tundra", "Karasal", "Okyanus"],
+        dogru: 1
+      },
+      {
+        soru: "3) Aşağıda atmosfer basıncı ile ilgili verilen bilgilerden hangisi yanlıştır?",
+        siklar: [
+          "Sıcaklığa bağlı oluşan basınç termiktir.",
+          "Basınç farkı rüzgârı oluşturur.",
+          "Yükselti ile basınç arasında doğru orantı vardır.",
+          "Dünya'nın günlük hareketinin sonucunda oluşan basınç dinamiktir.",
+          "Basınç ile yer çekimi arasında doğru orantı vardır."
+        ],
         dogru: 2
       },
       {
-        soru: "3) Aşağıdakilerden hangisi bir set gölü örneğidir?",
-        siklar: ["Tortum Gölü", "Tuz Gölü", "Eğirdir Gölü", "Salda Gölü"],
+        soru: "4) Şekildeki basınç merkezi (oklar merkeze doğru) ile ilgili I. Alçak basınç alanıdır, II. Karalar üzerinde oluşmuştur, III. Kuzey Yarım Küre'deki bir merkeze aittir, IV. Günlük hareketle oluşmuştur yargılarından hangileri kesinlikle doğrudur?",
+        siklar: ["Yalnız I", "I ve III", "Yalnız III", "II ve III", "II ve IV"],
+        dogru: 1
+      },
+      {
+        soru: "5) Yatay ve dikey yönlü hava hareketleri gösterilen şekillerden hangileri alçak basınç merkezlerini göstermektedir?",
+        siklar: ["I ve IV", "II ve IV", "I ve III", "Yalnız IV", "II ve III"],
         dogru: 0
       },
       {
-        soru: "4) Akarsuların denize döküldüğü yerdeki ağız kesimi ile kaynağı arasındaki yükselti farkına ne denir?",
-        siklar: ["Debi", "Rejim", "Eğim", "Havza"],
+        soru: "6) Aşağıdakilerden hangisi, kara ve denizlerin ısınma özelliklerinin farklı olmasından dolayı ortaya çıkan bir durum değildir?",
+        siklar: [
+          "Fransa'da güneyden esen rüzgârların sıcaklığı arttırması.",
+          "Denizden gelen rüzgârların komşu karalar üzerinde yazın serinletici, kışın ılıtıcı etki yapması.",
+          "Geceleri rüzgârların karadan denize doğru esmesi.",
+          "Muson rüzgârlarının yazın denizden karaya, kışın karadan denize esmesi.",
+          "Kuzey Yarım Küre'de ortalama sıcaklığın Güney Yarım Küre'den fazla olması."
+        ],
+        dogru: 0
+      },
+      {
+        soru: "7) Haritada karaların genelinde alçak basınç (AB), okyanuslarda yüksek basınç (YB) alanlarının dağılışı gösterilmiştir. Bu durum hangi ayda yaşanır?",
+        siklar: ["Ocak", "Temmuz", "Kasım", "Aralık", "Eylül"],
+        dogru: 1
+      },
+      {
+        soru: "8) Rüzgâr hızı üzerinde I. Günlük hareket, II. Basınç merkezleri arası uzaklık, III. Basınç farkı, IV. Yer şekilleri, V. Mutlak konum faktörlerinden hangileri etkili değildir?",
+        siklar: [
+          "Yalnız I",
+          "I ve V",
+          "Yalnız V",
+          "II ve IV (PDF'de kesik - kontrol edin)",
+          "II ve IV (PDF'de kesik - kontrol edin)"
+        ],
         dogru: 2
       },
       {
-        soru: "5) Aşağıdaki göllerden hangisi karstik (erime) kökenlidir?",
-        siklar: ["Uzungöl", "Kestel Gölü", "Çıldır Gölü", "İznik Gölü"],
-        dogru: 1
+        soru: "9) Eş basınç (izobar) değerleri verilen I ve II. merkezlerle ilgili aşağıdakilerden hangisine ulaşılamaz?",
+        siklar: [
+          "Basınç merkezlerinin sıcaklığı aynıdır.",
+          "Rüzgâr, her iki merkezde de kuzeybatıdan güneydoğuya eser.",
+          "Rüzgâr hızının en fazla olduğu merkez II'dir.",
+          "II. merkezdeki basınç farkı I. merkezden fazladır.",
+          "Merkezlerin hangi yarım kürede olduğu bilinemez."
+        ],
+        dogru: 0
+      },
+      {
+        soru: "10) Gün içinde yatay hava hareketinin yönündeki değişimin (meltem) temel nedeni aşağıdakilerden hangisidir?",
+        siklar: [
+          "Basınç merkezleri arasındaki mesafenin değişmesi",
+          "Gece ve gündüz süresinin farklı olması",
+          "Yatay hava hareketinin etki alanının genişlemesi",
+          "Basınç merkezlerinin yön değiştirmesi",
+          "Sürtünmenin artması"
+        ],
+        dogru: 3
       }
     ];
 
@@ -340,7 +401,7 @@
       document.getElementById("cevap-" + idx).classList.toggle("gizli");
     }
 
-    const harfler = ["A", "B", "C", "D"];
+    const harfler = ["A", "B", "C", "D", "E"];
     const quizSorulariAlani = document.getElementById("quiz-sorulari-alani");
     QUIZ_SORULARI.forEach((item, sIndex) => {
       const div = document.createElement("div");
