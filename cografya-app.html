@@ -29,6 +29,7 @@
     nav button.active { color:var(--pri); background:#f0fdfa; }
     .muted { color:var(--mut); font-size:13px; }
     .draft { border:1px dashed #94a3b8; border-radius:12px; padding:12px; margin-top:10px; background:#f8fafc; }
+    .q-map { width:100%; max-height:320px; object-fit:contain; border-radius:12px; border:1px solid #cbd5e1; background:#f8fafc; margin:10px 0; }
   </style>
 </head>
 <body>
@@ -75,9 +76,9 @@
     <section id="tab-pdf">
       <div class="card">
         <h3>PDF'den 5 Şıklı Soruya Çevir</h3>
-        <p class="muted">Metin içeren PDF'lerde PDF.js ile ayrıştırır. Görsel/tarama PDF'lerde metni aşağıya yapıştır veya + Boş 5 Şıklı Soru ile ekle.</p>
+        <p class="muted">Metin içeren PDF'lerde PDF.js ile ayrıştırır. Haritalı veya taranmış sorularda + Boş 5 Şıklı Soru Ekle ile görsel/harita yükleyebilirsin.</p>
         <input type="file" id="pdfFile" accept="application/pdf">
-        <textarea id="pdfTextFallback" rows="5" placeholder="Örnek:&#10;1. Soru metni...&#10;A) Şık 1&#10;B) Şık 2&#10;C) Şık 3&#10;D) Şık 4&#10;E) Şık 5&#10;Cevap: B"></textarea>
+        <textarea id="pdfTextFallback" rows="5" placeholder="Örnek:&#10;1. Haritada numaralanmış alanların hangisinde...&#10;A) Şık 1&#10;B) Şık 2&#10;C) Şık 3&#10;D) Şık 4&#10;E) Şık 5&#10;Cevap: B"></textarea>
         <div class="row">
           <button onclick="parsePdfToDrafts()">Taslak Sorular Oluştur</button>
           <button class="sec" onclick="addManualEmptyDraft()">+ Boş 5 Şıklı Soru Ekle</button>
@@ -131,7 +132,7 @@
     const KEYS = {
       students: 'akadir_students_v1',
       session: 'akadir_session_v1',
-      questions: 'akadir_questions_v3',
+      questions: 'akadir_questions_v4',
       results: 'akadir_results_v1',
       homework: 'akadir_homework_v1',
       cloud: 'akadir_cloud_v1',
@@ -145,7 +146,8 @@
       save(KEYS.questions, [{
         text: 'Türkiye’de batıdan doğuya gidildikçe yükseltinin artması aşağıdakilerden hangisini etkiler?',
         options: ['Güneşlenme süresini','Ortalama sıcaklığı','Enlem derecesini','Çizgisel hızı','Alacakaranlık süresini'],
-        ans: 1
+        ans: 1,
+        imageUrl: ''
       }]);
     }
 
@@ -176,11 +178,11 @@
       return method === 'GET' ? res.json() : res.json().catch(() => null);
     }
 
-    async function uploadToStorage(file, studentName) {
+    async function uploadToStorage(file, folderName) {
       const c = load(KEYS.cloud, null);
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const safeStudent = (studentName || 'ogrenci').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
-      const objectPath = `${safeStudent}/${Date.now()}_${safeName}`;
+      const safeFolder = (folderName || 'ogrenci').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
+      const objectPath = `${safeFolder}/${Date.now()}_${safeName}`;
       const uploadUrl = `${getBaseUrl()}/storage/v1/object/${STORAGE_BUCKET}/${objectPath}`;
       const bytes = await file.arrayBuffer();
 
@@ -292,7 +294,7 @@
       }
 
       if (!text) {
-        alert('Bu PDF metin içermiyor (görsel/tarama). Metni kutuya yapıştır veya + Boş 5 Şıklı Soru Ekle ile devam et.');
+        alert('Bu PDF metin içermiyor (görsel/tarama). Metni kutuya yapıştır veya + Boş 5 Şıklı Soru Ekle ile harita yükleyerek devam et.');
         return;
       }
 
@@ -308,27 +310,58 @@
         }
         const optMatch = l.match(/^([A-E])[\)\.\-:]\s*(.+)/);
         if (optMatch) {
-          if (!cur) cur = { text: 'Soru', options: ['','','','',''], ans: 0 };
+          if (!cur) cur = { text: 'Soru', options: ['','','','',''], ans: 0, imageUrl: '' };
           const idx = LETTERS.indexOf(optMatch[1].toUpperCase());
           if (idx >= 0) cur.options[idx] = optMatch[2].trim();
         } else {
           if (cur && cur.options.some(Boolean)) parsed.push(cur);
-          cur = { text: l, options: ['','','','',''], ans: 0 };
+          cur = { text: l, options: ['','','','',''], ans: 0, imageUrl: '' };
         }
       }
       if (cur && cur.options.some(Boolean)) parsed.push(cur);
 
-      drafts = parsed.length ? parsed : [{ text: text.slice(0, 400), options: ['','','','',''], ans: 0 }];
+      drafts = parsed.length ? parsed : [{ text: text.slice(0, 400), options: ['','','','',''], ans: 0, imageUrl: '' }];
       renderDrafts();
     }
 
-    function addManualEmptyDraft() { drafts.push({ text: '', options: ['','','','',''], ans: 0 }); renderDrafts(); }
+    function addManualEmptyDraft() {
+      drafts.push({ text: '', options: ['','','','',''], ans: 0, imageUrl: '' });
+      renderDrafts();
+    }
+
+    async function attachDraftMap(i, inputEl) {
+      const file = inputEl.files[0];
+      if (!file) return;
+      try {
+        if (hasCloud()) {
+          drafts[i].imageUrl = await uploadToStorage(file, 'question-maps');
+        } else {
+          drafts[i].imageUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+        }
+        renderDrafts();
+      } catch (err) {
+        alert('Harita yükleme hatası: ' + err.message);
+      }
+    }
+
+    function removeDraftMap(i) {
+      drafts[i].imageUrl = '';
+      renderDrafts();
+    }
 
     function renderDrafts() {
       draftsArea.innerHTML = drafts.map((d, i) => `
         <div class="draft">
           <strong>Taslak ${i + 1}</strong>
           <textarea rows="2" onchange="drafts[${i}].text=this.value" placeholder="Soru metni">${d.text}</textarea>
+          <div class="muted">Harita / Görsel (opsiyonel)</div>
+          <input type="file" accept="image/*" onchange="attachDraftMap(${i}, this)">
+          ${d.imageUrl ? `<img src="${d.imageUrl}" class="q-map" alt="Soru haritası"><button type="button" class="sec" style="margin-bottom:10px" onclick="removeDraftMap(${i})">Haritayı Kaldır</button>` : ''}
           ${LETTERS.map((L, idx) => `<input value="${d.options[idx] || ''}" onchange="drafts[${i}].options[${idx}]=this.value" placeholder="${L} şıkkı">`).join('')}
           <select onchange="drafts[${i}].ans=Number(this.value)">
             ${LETTERS.map((L, idx) => `<option value="${idx}" ${d.ans===idx?'selected':''}>Doğru Cevap: ${L}</option>`).join('')}
@@ -340,9 +373,17 @@
 
     async function publishDraft(i) {
       const d = drafts[i];
-      if (hasCloud()) await sbReq('questions', 'POST', { text: d.text, options: d.options, ans: d.ans });
+      const payload = { text: d.text, options: d.options, ans: d.ans, image_url: d.imageUrl || null };
+      if (hasCloud()) {
+        try {
+          await sbReq('questions', 'POST', payload);
+        } catch (_) {
+          // Eğer Supabase questions tablosunda henüz image_url kolonu yoksa metin+şıklarla düşmeden kaydet
+          await sbReq('questions', 'POST', { text: d.text, options: d.options, ans: d.ans });
+        }
+      }
       const qs = load(KEYS.questions, []);
-      qs.unshift(d);
+      qs.unshift({ text: d.text, options: d.options, ans: d.ans, imageUrl: d.imageUrl || '' });
       save(KEYS.questions, qs);
       drafts.splice(i, 1);
       renderDrafts();
@@ -350,11 +391,22 @@
     }
 
     async function getQuizQuestions() {
+      const localQs = load(KEYS.questions, []);
       if (hasCloud()) {
         const rows = await sbReq('questions', 'GET', null, '?order=id.desc');
-        if (rows.length) return rows.map(r => ({ text: r.text, options: r.options, ans: r.ans }));
+        if (rows.length) {
+          return rows.map(r => {
+            const localMatch = localQs.find(l => l.text === r.text);
+            return {
+              text: r.text,
+              options: r.options,
+              ans: r.ans,
+              imageUrl: r.image_url || localMatch?.imageUrl || ''
+            };
+          });
+        }
       }
-      return load(KEYS.questions, []);
+      return localQs;
     }
 
     async function renderQuiz() {
@@ -376,6 +428,7 @@
       quizBox.innerHTML = `
         <div class="muted">Soru ${qIdx + 1}/${qs.length} · Puan: ${qScore}</div>
         <h3>${q.text}</h3>
+        ${q.imageUrl ? `<img src="${q.imageUrl}" class="q-map" alt="Soru haritası">` : ''}
         ${LETTERS.map((L, i) => `<button class="opt" id="o-${i}" onclick="pickAns(${i})">${L}) ${q.options[i] || ''}</button>`).join('')}
         <div id="qFb" style="margin-top:12px"></div>
       `;
