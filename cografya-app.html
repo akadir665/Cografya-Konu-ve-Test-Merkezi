@@ -61,11 +61,13 @@
           <input id="qC" placeholder="C şıkkı" style="flex:1;min-width:140px">
           <input id="qD" placeholder="D şıkkı" style="flex:1;min-width:140px">
         </div>
+        <input id="qE" placeholder="E şıkkı">
         <select id="qAns">
           <option value="0">Doğru Cevap: A</option>
           <option value="1">Doğru Cevap: B</option>
           <option value="2">Doğru Cevap: C</option>
           <option value="3">Doğru Cevap: D</option>
+          <option value="4">Doğru Cevap: E</option>
         </select>
         <input id="qSol" placeholder="Kısa çözüm açıklaması (opsiyonel)">
         <button onclick="addQuestion()">Soruyu Kaydet</button>
@@ -113,7 +115,8 @@
   <script>
     const DB_NAME = 'akadir_cografya_db';
     const STORE = 'media';
-    const LS_KEY = 'akadir_cografya_data_v1';
+    const LS_KEY = 'akadir_cografya_data_v2';
+    const LETTERS = ['A','B','C','D','E'];
     let db;
     let quizIdx = 0, quizScore = 0, quizAnswered = false;
 
@@ -122,7 +125,7 @@
       questions: [{
         id: 1,
         text: 'Türkiye’de batıdan doğuya gidildikçe yükseltinin artması aşağıdakilerden hangisini doğrudan etkiler?',
-        options: ['Güneşlenme süresini', 'Ortalama sıcaklığı', 'Enlem derecesini', 'Çizgisel hızı'],
+        options: ['Güneşlenme süresini', 'Ortalama sıcaklığı', 'Enlem derecesini', 'Çizgisel hızı', 'Alacakaranlık süresini'],
         ans: 1,
         sol: 'Yükselti arttıkça sıcaklık ortalama her 200 metrede 1°C azalır.'
       }]
@@ -205,11 +208,11 @@
 
     function addQuestion() {
       const text = qText.value.trim();
-      const options = [qA.value.trim(), qB.value.trim(), qC.value.trim(), qD.value.trim()];
+      const options = [qA.value.trim(), qB.value.trim(), qC.value.trim(), qD.value.trim(), qE.value.trim()];
       if (!text || options.some(o => !o)) return;
       const d = getData();
       d.questions.unshift({ id: Date.now(), text, options, ans: Number(qAns.value), sol: qSol.value.trim() });
-      setData(d); qText.value = qA.value = qB.value = qC.value = qD.value = qSol.value = '';
+      setData(d); qText.value = qA.value = qB.value = qC.value = qD.value = qE.value = qSol.value = '';
       renderQuestions();
     }
     function delQuestion(id) {
@@ -217,13 +220,12 @@
     }
     function renderQuestions() {
       const d = getData();
-      const letters = ['A','B','C','D'];
       questionsList.innerHTML = d.questions.map((q, i) => `
         <div class="card">
           <div class="row" style="justify-content:space-between"><strong>Soru ${i+1}</strong><button class="del" onclick="delQuestion(${q.id})">Sil</button></div>
           <p>${q.text}</p>
-          <p class="muted">${q.options.map((o, idx) => `${letters[idx]}) ${o}`).join(' · ')}</p>
-          <p><b>Cevap: ${letters[q.ans]}</b>${q.sol ? ' — ' + q.sol : ''}</p>
+          <p class="muted">${q.options.map((o, idx) => `${LETTERS[idx]}) ${o}`).join(' · ')}</p>
+          <p><b>Cevap: ${LETTERS[q.ans]}</b>${q.sol ? ' — ' + q.sol : ''}</p>
         </div>`).join('');
     }
 
@@ -235,11 +237,10 @@
         return;
       }
       const q = qs[quizIdx];
-      const letters = ['A','B','C','D'];
       quizBox.innerHTML = `
         <div class="muted">Soru ${quizIdx+1} / ${qs.length} · Puan: ${quizScore}</div>
         <h3>${q.text}</h3>
-        ${q.options.map((o, i) => `<button class="opt" id="opt-${i}" onclick="answerQuiz(${i})">${letters[i]}) ${o}</button>`).join('')}
+        ${q.options.map((o, i) => `<button class="opt" id="opt-${i}" onclick="answerQuiz(${i})">${LETTERS[i]}) ${o}</button>`).join('')}
         <div id="quizFeedback" style="margin-top:12px"></div>
       `;
     }
