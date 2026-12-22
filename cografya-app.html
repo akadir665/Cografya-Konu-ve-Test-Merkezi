@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>akadir Coğrafya — Sınıf Platformu</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root { --bg:#f4f6f9; --card:#fff; --pri:#0f766e; --txt:#0f172a; --mut:#64748b; --ok:#15803d; --err:#b91c1c; }
     * { box-sizing: border-box; }
@@ -74,11 +75,12 @@
     <section id="tab-pdf">
       <div class="card">
         <h3>PDF'den 5 Şıklı Soruya Çevir</h3>
+        <p class="muted">Metin içeren PDF'lerde PDF.js ile ayrıştırır. Görsel/tarama PDF'lerde metni aşağıya yapıştır veya + Boş 5 Şıklı Soru ile ekle.</p>
         <input type="file" id="pdfFile" accept="application/pdf">
-        <textarea id="pdfTextFallback" rows="4" placeholder="Metin tabanlı değilse soru/şık metnini buraya yapıştır..."></textarea>
+        <textarea id="pdfTextFallback" rows="5" placeholder="Örnek:&#10;1. Soru metni...&#10;A) Şık 1&#10;B) Şık 2&#10;C) Şık 3&#10;D) Şık 4&#10;E) Şık 5&#10;Cevap: B"></textarea>
         <div class="row">
-          <button onclick="parsePdfToDrafts()">Taslak Oluştur</button>
-          <button class="sec" onclick="addManualEmptyDraft()">+ Boş 5 Şıklı Soru</button>
+          <button onclick="parsePdfToDrafts()">Taslak Sorular Oluştur</button>
+          <button class="sec" onclick="addManualEmptyDraft()">+ Boş 5 Şıklı Soru Ekle</button>
         </div>
         <div id="draftsArea"></div>
       </div>
@@ -155,7 +157,7 @@
     }
 
     function getBaseUrl() {
-      return load(KEYS.cloud, null).url.replace(/\/$/, '');
+      return load(KEYS.cloud, null).url.trim().replace(/\/+$/, '');
     }
 
     async function sbReq(table, method = 'GET', body = null, query = '') {
@@ -163,8 +165,8 @@
       const res = await fetch(`${getBaseUrl()}/rest/v1/${table}${query}`, {
         method,
         headers: {
-          'apikey': c.key,
-          'Authorization': `Bearer ${c.key}`,
+          'apikey': c.key.trim(),
+          'Authorization': `Bearer ${c.key.trim()}`,
           'Content-Type': 'application/json',
           ...(method === 'POST' ? { 'Prefer': 'return=representation' } : {})
         },
@@ -177,22 +179,23 @@
     async function uploadToStorage(file, studentName) {
       const c = load(KEYS.cloud, null);
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const safeStudent = studentName.replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase() || 'ogrenci';
+      const safeStudent = (studentName || 'ogrenci').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
       const objectPath = `${safeStudent}/${Date.now()}_${safeName}`;
-      const uploadUrl = `${getBaseUrl()}/storage/v1/object/${STORAGE_BUCKET}/${encodeURIComponent(objectPath).replace(/%2F/g, '/')}`;
+      const uploadUrl = `${getBaseUrl()}/storage/v1/object/${STORAGE_BUCKET}/${objectPath}`;
+      const bytes = await file.arrayBuffer();
 
       const res = await fetch(uploadUrl, {
         method: 'POST',
         headers: {
-          'apikey': c.key,
-          'Authorization': `Bearer ${c.key}`,
+          'apikey': c.key.trim(),
+          'Authorization': `Bearer ${c.key.trim()}`,
           'Content-Type': file.type || 'application/octet-stream',
-          'x-upsert': 'true'
+          'cache-control': '3600'
         },
-        body: file
+        body: bytes
       });
       if (!res.ok) throw new Error(await res.text());
-      return `${getBaseUrl()}/storage/v1/object/public/${STORAGE_BUCKET}/${encodeURIComponent(objectPath).replace(/%2F/g, '/')}`;
+      return `${getBaseUrl()}/storage/v1/object/public/${STORAGE_BUCKET}/${objectPath}`;
     }
 
     function openTab(tab) {
@@ -253,10 +256,13 @@
     function logout() { localStorage.removeItem(KEYS.session); updateHeader(); }
 
     function saveCloudConfig() {
-      save(KEYS.cloud, { url: sbUrl.value.trim(), key: sbKey.value.trim() });
+      const cleanUrl = sbUrl.value.trim().replace(/^\[|\]$/g, '').split('](')[0].replace(/\/+$/, '');
+      save(KEYS.cloud, { url: cleanUrl, key: sbKey.value.trim() });
+      sbUrl.value = cleanUrl;
       updateHeader();
       alert('Supabase ayarları kaydedildi.');
     }
+
     function loadCloudInputs() {
       const c = load(KEYS.cloud, {});
       sbUrl.value = c.url || 'https://tqehfrhupoxrjftzfgai.supabase.co';
@@ -266,27 +272,53 @@
     async function parsePdfToDrafts() {
       let text = pdfTextFallback.value.trim();
       const file = pdfFile.files[0];
-      if (!text && file) {
-        const raw = new TextDecoder('latin1').decode(await file.arrayBuffer());
-        text = (raw.match(/\(([^()]{3,200})\)/g) || []).map(m => m.slice(1, -1)).join('\n');
+
+      if (!text && file && window.pdfjsLib) {
+        try {
+          pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          const buf = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          const pages = [];
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            pages.push(content.items.map(it => it.str).join(' '));
+          }
+          text = pages.join('\n').replace(/\s+([A-E][\)\.\-:])/g, '\n$1').trim();
+        } catch (_) {
+          text = '';
+        }
       }
-      if (!text) return alert('PDF metni bulunamadı; metni kutuya yapıştır.');
+
+      if (!text) {
+        alert('Bu PDF metin içermiyor (görsel/tarama). Metni kutuya yapıştır veya + Boş 5 Şıklı Soru Ekle ile devam et.');
+        return;
+      }
+
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
       let cur = null;
+
       for (const l of lines) {
-        const m = l.match(/^([A-E])[\)\.\-:]\s*(.+)/i);
-        if (m) {
+        const ansMatch = l.match(/^(?:cevap|yanıt|doğru\s*cevap)\s*[:\-]?\s*([A-E])/i);
+        if (ansMatch && cur) {
+          cur.ans = LETTERS.indexOf(ansMatch[1].toUpperCase());
+          continue;
+        }
+        const optMatch = l.match(/^([A-E])[\)\.\-:]\s*(.+)/);
+        if (optMatch) {
           if (!cur) cur = { text: 'Soru', options: ['','','','',''], ans: 0 };
-          const idx = LETTERS.indexOf(m[1].toUpperCase());
-          if (idx >= 0) cur.options[idx] = m[2];
+          const idx = LETTERS.indexOf(optMatch[1].toUpperCase());
+          if (idx >= 0) cur.options[idx] = optMatch[2].trim();
         } else {
           if (cur && cur.options.some(Boolean)) parsed.push(cur);
           cur = { text: l, options: ['','','','',''], ans: 0 };
         }
       }
       if (cur && cur.options.some(Boolean)) parsed.push(cur);
-      drafts = parsed.length ? parsed : [{ text: text.slice(0, 300), options: ['','','','',''], ans: 0 }];
+
+      drafts = parsed.length ? parsed : [{ text: text.slice(0, 400), options: ['','','','',''], ans: 0 }];
       renderDrafts();
     }
 
