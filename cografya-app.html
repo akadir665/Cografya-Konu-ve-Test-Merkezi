@@ -285,9 +285,15 @@
           for (let p = 1; p <= pdf.numPages; p++) {
             const page = await pdf.getPage(p);
             const content = await page.getTextContent();
-            pages.push(content.items.map(it => it.str).join(' '));
+            const pageText = content.items.map(it => it.str).join(' ');
+            pages.push(pageText);
           }
-          text = pages.join('\n').replace(/\s+([A-E][\)\.\-:])/g, '\n$1').trim();
+          text = pages
+            .join('\n')
+            .replace(/\s+([A-E])[\)\.\-:]/g, '\n$1) ')
+            .replace(/\s+(\d{1,2})[\)\.]\s+(?=[A-ZÇĞİÖŞÜ])/g, '\n$1. ')
+            .replace(/\s+(cevap|yanıt|doğru\s*cevap)\s*[:\-]/gi, '\nCevap: ')
+            .trim();
         } catch (_) {
           text = '';
         }
@@ -298,9 +304,14 @@
         return;
       }
 
-      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const lines = text
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(l => l && !/^(sayfa\s*\d+|test\s*\d+|ogm\s*materyal)/i.test(l));
+
       const parsed = [];
       let cur = null;
+      let seenOptions = false;
 
       for (const l of lines) {
         const ansMatch = l.match(/^(?:cevap|yanıt|doğru\s*cevap)\s*[:\-]?\s*([A-E])/i);
@@ -308,17 +319,34 @@
           cur.ans = LETTERS.indexOf(ansMatch[1].toUpperCase());
           continue;
         }
+
         const optMatch = l.match(/^([A-E])[\)\.\-:]\s*(.+)/);
         if (optMatch) {
           if (!cur) cur = { text: 'Soru', options: ['','','','',''], ans: 0, imageUrl: '' };
           const idx = LETTERS.indexOf(optMatch[1].toUpperCase());
-          if (idx >= 0) cur.options[idx] = optMatch[2].trim();
-        } else {
-          if (cur && cur.options.some(Boolean)) parsed.push(cur);
+          if (idx >= 0) {
+            cur.options[idx] = optMatch[2].trim();
+            seenOptions = true;
+          }
+          continue;
+        }
+
+        const isNewQuestion = /^\d{1,2}[\)\.]\s+/.test(l);
+        if ((isNewQuestion && cur && (seenOptions || cur.text.trim())) || (seenOptions && isNewQuestion)) {
+          parsed.push(cur);
           cur = { text: l, options: ['','','','',''], ans: 0, imageUrl: '' };
+          seenOptions = false;
+        } else if (!cur) {
+          cur = { text: l, options: ['','','','',''], ans: 0, imageUrl: '' };
+        } else if (!seenOptions) {
+          cur.text = `${cur.text} ${l}`.trim();
+        } else {
+          const lastOptIdx = [...cur.options].map((v, i) => v ? i : -1).filter(i => i >= 0).pop();
+          if (lastOptIdx !== undefined) cur.options[lastOptIdx] = `${cur.options[lastOptIdx]} ${l}`.trim();
         }
       }
-      if (cur && cur.options.some(Boolean)) parsed.push(cur);
+
+      if (cur && (cur.text.trim() || cur.options.some(Boolean))) parsed.push(cur);
 
       drafts = parsed.length ? parsed : [{ text: text.slice(0, 400), options: ['','','','',''], ans: 0, imageUrl: '' }];
       renderDrafts();
@@ -378,7 +406,6 @@
         try {
           await sbReq('questions', 'POST', payload);
         } catch (_) {
-          // Eğer Supabase questions tablosunda henüz image_url kolonu yoksa metin+şıklarla düşmeden kaydet
           await sbReq('questions', 'POST', { text: d.text, options: d.options, ans: d.ans });
         }
       }
