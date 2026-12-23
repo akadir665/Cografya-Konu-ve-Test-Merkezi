@@ -19,7 +19,7 @@
     button.sec { background:#e2e8f0; color:var(--txt); }
     button.bulk { width:100%; padding:14px; font-size:16px; margin-top:12px; }
     .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-    .grid2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; }
+    .grid2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; }
     .hidden { display:none !important; }
     .muted { color:var(--mut); font-size:13px; }
     .top-nav { display:flex; gap:6px; overflow-x:auto; padding:8px 12px; background:#fff; border-bottom:1px solid #e2e8f0; position:sticky; top:56px; z-index:15; }
@@ -70,23 +70,11 @@
   </div>
 
   <main>
-    <!-- ANA SAYFA -->
     <section id="tab-home">
       <div class="card">
         <h2 style="margin-top:0">Ana Sayfa</h2>
-        <p class="muted">9, 10, 11 ve 12. sınıf coğrafya PDF'leri, 5 şıklı sorular, denemeler, harita görselleri ve ders videoları tek yerde.</p>
+        <p class="muted">Tüm içerikler buluttaki <code>contents</code> tablosuyla senkronize çalışır.</p>
         <div class="grid2" id="homeStats"></div>
-      </div>
-
-      <div class="card">
-        <h3>Hızlı Geçiş</h3>
-        <div class="row">
-          <button onclick="openTab('topics')">Konular (9-12)</button>
-          <button class="sec" onclick="openTab('questions')">Sorular</button>
-          <button class="sec" onclick="openTab('exams')">Denemeler</button>
-          <button class="sec" onclick="openTab('maps')">Haritalar</button>
-          <button class="sec" onclick="openTab('videos')">Videolar</button>
-        </div>
       </div>
 
       <div class="card">
@@ -101,7 +89,6 @@
       </div>
     </section>
 
-    <!-- KONULAR (9-10-11-12) PDF YÜKLEME -->
     <section id="tab-topics" class="hidden">
       <div class="card">
         <h3>Konular (9-10-11-12) — PDF Arşivi</h3>
@@ -120,11 +107,9 @@
       </div>
     </section>
 
-    <!-- SORULAR -->
     <section id="tab-questions" class="hidden">
       <div class="card" id="questionBuilderCard">
         <h3>PDF / Metinden 5 Şıklı Soru Hazırla</h3>
-        <p class="muted">Metin içeren PDF'lerden taslak çıkarabilir, sayfaları görsele çevirip bölge kırpabilir ve tüm taslakları en alttan tek seferde yayınlayabilirsin.</p>
         <div class="row">
           <select id="qGrade" style="max-width:170px">
             <option value="9">9. Sınıf</option>
@@ -134,7 +119,7 @@
           </select>
           <input type="file" id="pdfFile" accept="application/pdf" style="flex:1;min-width:200px">
         </div>
-        <textarea id="pdfTextFallback" rows="4" placeholder="Örnek:&#10;1. Türkiye'de yükseltinin artması...&#10;A) ... B) ... C) ... D) ... E) ...&#10;Cevap: B"></textarea>
+        <textarea id="pdfTextFallback" rows="4" placeholder="1. Soru metni&#10;A) ... B) ... C) ... D) ... E) ...&#10;Cevap: B"></textarea>
         <div class="row">
           <button onclick="parsePdfToDrafts()">Taslak Sorular Oluştur</button>
           <button class="sec" onclick="renderPdfPagesToImages()">PDF Sayfalarını Görsele Çevir</button>
@@ -144,11 +129,9 @@
         <div id="draftsArea"></div>
         <div id="bulkPublishArea"></div>
       </div>
-
       <div class="card" id="quizBox"></div>
     </section>
 
-    <!-- DENEMELER -->
     <section id="tab-exams" class="hidden">
       <div class="card" id="examBuilderCard">
         <h3>Yeni Deneme Oluştur</h3>
@@ -159,12 +142,11 @@
             <option value="AYT">AYT</option>
             <option value="Okul">Okul Geneli</option>
           </select>
-          <input id="examDuration" type="number" value="25" min="5" max="180" style="max-width:160px" placeholder="Süre (dk)">
+          <input id="examDuration" type="number" value="25" min="5" max="180" style="max-width:160px">
         </div>
-        <textarea id="examBulkText" rows="5" placeholder="1. Soru metni&#10;A) Şık A&#10;B) Şık B&#10;C) Şık C&#10;D) Şık D&#10;E) Şık E&#10;Cevap: A"></textarea>
+        <textarea id="examBulkText" rows="5" placeholder="1. Soru metni&#10;A) ... B) ... C) ... D) ... E) ...&#10;Cevap: A"></textarea>
         <button onclick="createExam()">Denemeyi Kaydet ve Yayınla</button>
       </div>
-
       <div class="card">
         <h3>Yayınlanan Denemeler</h3>
         <div id="examList"></div>
@@ -172,11 +154,10 @@
       </div>
     </section>
 
-    <!-- HARİTALAR (KENDİ GÖRSELİNİ YÜKLE) -->
     <section id="tab-maps" class="hidden">
       <div class="card" id="mapUploadCard">
         <h3>Harita Yükle</h3>
-        <input id="mapTitle" placeholder="Harita başlığı (ör. Türkiye İklim Bölgeleri)">
+        <input id="mapTitle" placeholder="Harita başlığı">
         <div class="row">
           <select id="mapGrade" style="max-width:170px">
             <option value="9">9. Sınıf</option>
@@ -186,21 +167,19 @@
           </select>
           <input type="file" id="mapFile" accept="image/*" style="flex:1;min-width:200px">
         </div>
-        <textarea id="mapNote" rows="2" placeholder="Kısa harita notu (opsiyonel)"></textarea>
+        <textarea id="mapNote" rows="2" placeholder="Kısa harita notu"></textarea>
         <button onclick="uploadMapImage()">Harita Görselini Yükle</button>
       </div>
-
       <div class="card">
         <h3>Harita Arşivi</h3>
         <div id="mapList"></div>
       </div>
     </section>
 
-    <!-- VİDEOLAR (KENDİ VİDEONU YÜKLE) -->
     <section id="tab-videos" class="hidden">
       <div class="card" id="videoUploadCard">
         <h3>Ders Videosu Yükle</h3>
-        <input id="videoTitle" placeholder="Video başlığı (ör. İzobar ve Basınç Merkezleri)">
+        <input id="videoTitle" placeholder="Video başlığı">
         <div class="row">
           <select id="videoGrade" style="max-width:170px">
             <option value="9">9. Sınıf</option>
@@ -212,24 +191,21 @@
         </div>
         <button onclick="uploadVideoFile()">Videoyu Yükle</button>
       </div>
-
       <div class="card">
         <h3>Video Arşivi</h3>
         <div id="videoList"></div>
       </div>
     </section>
 
-    <!-- ÜYE OL / ÜYE GİRİŞİ (KULLANICI ADI + ŞİFRE) -->
     <section id="tab-auth" class="hidden">
       <div class="grid2">
         <div class="card">
           <h3>Üye Ol</h3>
-          <input id="regUsername" placeholder="Kullanıcı adı (ör. ogrenci10a)">
+          <input id="regUsername" placeholder="Kullanıcı adı">
           <input id="regClass" placeholder="Sınıf (ör. 10-A)">
           <input id="regPassword" type="password" placeholder="Şifre">
           <button onclick="registerMember()">Üye Ol</button>
         </div>
-
         <div class="card">
           <h3>Üye Girişi</h3>
           <input id="loginUsername" placeholder="Kullanıcı adı">
@@ -240,17 +216,15 @@
           </div>
         </div>
       </div>
-
       <div class="card">
         <h3>Öğretmen Girişi</h3>
-        <p class="muted">Varsayılan öğretmen kullanıcı adı: <code>akadir</code> · şifre: <code>akadir2026</code></p>
+        <p class="muted">Varsayılan: <code>akadir</code> / <code>akadir2026</code></p>
         <div class="row">
-          <input id="teacherUser" value="akadir" placeholder="Öğretmen kullanıcı adı" style="flex:1;min-width:160px">
-          <input id="teacherPass" type="password" placeholder="Şifre" style="flex:1;min-width:160px">
+          <input id="teacherUser" value="akadir" style="flex:1;min-width:160px">
+          <input id="teacherPass" type="password" style="flex:1;min-width:160px">
         </div>
         <button onclick="loginTeacher()">Öğretmen Olarak Gir</button>
       </div>
-
       <div class="card">
         <h3>Bulut Bağlantısı (Supabase)</h3>
         <input id="sbUrl" placeholder="https://tqehfrhupoxrjftzfgai.supabase.co">
@@ -263,11 +237,9 @@
     </section>
   </main>
 
-  <!-- KIRPMA MODALI -->
   <div id="cropModal" class="crop-modal">
     <div class="crop-box">
       <h3 style="margin-top:0">Soru Alanını Kırp</h3>
-      <p class="muted">Görsel üzerinde parmağınla veya fareyle sürükleyerek alanı seç.</p>
       <canvas id="cropCanvas"></canvas>
       <div class="row" style="margin-top:12px">
         <button onclick="applyCropToNewDraft()">Kırpılan Alanı Taslağa Ekle</button>
@@ -296,11 +268,7 @@
     const KEYS = {
       members: 'akadir_members_v1',
       session: 'akadir_session_v2',
-      topics: 'akadir_topics_v1',
-      questions: 'akadir_questions_v9',
-      exams: 'akadir_exams_v1',
-      maps: 'akadir_maps_v1',
-      videos: 'akadir_videos_v1',
+      cache: 'akadir_contents_cache_v1',
       results: 'akadir_results_v1',
       cloud: 'akadir_cloud_v1',
       teacher: 'akadir_teacher_v1'
@@ -310,19 +278,11 @@
 
     if (!localStorage.getItem(KEYS.teacher)) save(KEYS.teacher, { username: 'akadir', pass: 'akadir2026' });
     if (!localStorage.getItem(KEYS.cloud)) save(KEYS.cloud, DEFAULT_CLOUD);
-    if (!localStorage.getItem(KEYS.questions)) {
-      save(KEYS.questions, [{
-        grade: 9,
-        text: 'Türkiye’de batıdan doğuya gidildikçe yükseltinin artması aşağıdakilerden hangisini etkiler?',
-        options: ['Güneşlenme süresini','Ortalama sıcaklığı','Enlem derecesini','Çizgisel hızı','Alacakaranlık süresini'],
-        ans: 1,
-        imageUrl: ''
-      }]);
-    }
 
     let currentGrade = 9, drafts = [], pdfPageImages = [], qIdx = 0, qScore = 0, qDone = false;
     let cropImg = null, cropObjectUrl = '', cropPageNum = 1, cropStart = null, cropRect = null, isCropping = false;
     let activeExam = null, examIdx = 0, examScore = 0, examDone = false;
+    let cloudContents = load(KEYS.cache, []);
 
     const isTeacher = () => load(KEYS.session, null)?.role === 'teacher';
     const currentMember = () => load(KEYS.session, null);
@@ -352,6 +312,43 @@
       return method === 'GET' ? res.json() : res.json().catch(() => null);
     }
 
+    async function syncContents() {
+      if (!hasCloud()) return cloudContents;
+      try {
+        const rows = await sbReq('contents', 'GET', null, '?order=id.desc');
+        cloudContents = rows.map(r => ({
+          id: r.id,
+          kind: r.kind,
+          grade: Number(r.grade || 9),
+          title: r.title || '',
+          created_at: r.created_at,
+          ...(r.payload || {})
+        }));
+        save(KEYS.cache, cloudContents);
+      } catch (_) {}
+      return cloudContents;
+    }
+
+    async function addContent(kind, grade, title, payload) {
+      const item = { kind, grade: Number(grade || 9), title, ...payload, date: new Date().toLocaleDateString('tr-TR') };
+      if (hasCloud()) {
+        const rows = await sbReq('contents', 'POST', {
+          kind,
+          grade: Number(grade || 9),
+          title,
+          payload: { ...payload, date: item.date }
+        });
+        const row = rows?.[0];
+        const saved = { id: row?.id || Date.now(), ...item, ...(row?.payload || {}) };
+        cloudContents.unshift(saved);
+        save(KEYS.cache, cloudContents);
+        return saved;
+      }
+      cloudContents.unshift(item);
+      save(KEYS.cache, cloudContents);
+      return item;
+    }
+
     async function uploadToStorage(blob, fileName, folder) {
       const c = getCloud();
       const safeName = (fileName || 'dosya').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -370,13 +367,14 @@
       return `${c.url}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
     }
 
-    function openTab(tab) {
+    async function openTab(tab) {
       ['home','topics','questions','exams','maps','videos','auth'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         document.getElementById('top-' + t)?.classList.toggle('active', t === tab);
         document.getElementById('btn-' + t)?.classList.toggle('active', t === tab);
       });
-      if (tab === 'home') { renderHome(); renderResults(); }
+      await syncContents();
+      if (tab === 'home') { renderHome(); await renderResults(); }
       if (tab === 'topics') renderTopics();
       if (tab === 'questions') { qIdx = 0; qScore = 0; qDone = false; renderQuiz(); }
       if (tab === 'exams') renderExams();
@@ -401,62 +399,40 @@
     }
 
     function renderHome() {
-      const topics = load(KEYS.topics, []);
-      const qs = load(KEYS.questions, []);
-      const exams = load(KEYS.exams, []);
-      const maps = load(KEYS.maps, []);
-      const videos = load(KEYS.videos, []);
+      const byKind = k => cloudContents.filter(x => x.kind === k).length;
       homeStats.innerHTML = [
-        ['Konu PDF', topics.length],
-        ['Soru', qs.length],
-        ['Deneme', exams.length],
-        ['Harita', maps.length],
-        ['Video', videos.length]
+        ['Konu PDF', byKind('topic')],
+        ['Soru', byKind('question')],
+        ['Deneme', byKind('exam')],
+        ['Harita', byKind('map')],
+        ['Video', byKind('video')]
       ].map(([k, v]) => `<div class="item-box"><strong>${v}</strong><div class="muted">${k}</div></div>`).join('');
     }
 
-    // ÜYE OL / ÜYE GİRİŞİ (KULLANICI ADI + ŞİFRE)
     async function registerMember() {
-      const username = regUsername.value.trim();
-      const classNo = regClass.value.trim() || 'Genel';
-      const pass = regPassword.value;
+      const username = regUsername.value.trim(), classNo = regClass.value.trim() || 'Genel', pass = regPassword.value;
       if (!username || !pass) return alert('Kullanıcı adı ve şifre gerekli.');
       const members = load(KEYS.members, []);
-      if (members.some(m => m.username.toLowerCase() === username.toLowerCase())) {
-        return alert('Bu kullanıcı adı zaten kayıtlı.');
-      }
+      if (members.some(m => m.username.toLowerCase() === username.toLowerCase())) return alert('Bu kullanıcı adı zaten var.');
       members.push({ username, classNo, pass });
       save(KEYS.members, members);
-      if (hasCloud()) {
-        try { await sbReq('students', 'POST', { name: username, class_no: classNo, pass }); } catch (_) {}
-      }
+      if (hasCloud()) { try { await sbReq('students', 'POST', { name: username, class_no: classNo, pass }); } catch (_) {} }
       save(KEYS.session, { role: 'student', username, classNo });
-      alert('Üyelik oluşturuldu ve giriş yapıldı.');
       updateHeader();
+      alert('Üyelik oluşturuldu.');
     }
 
     async function loginMember() {
-      const username = loginUsername.value.trim();
-      const pass = loginPassword.value;
+      const username = loginUsername.value.trim(), pass = loginPassword.value;
       const found = load(KEYS.members, []).find(m => m.username.toLowerCase() === username.toLowerCase() && m.pass === pass);
-      if (found) {
-        save(KEYS.session, { role: 'student', username: found.username, classNo: found.classNo });
-        alert('Giriş başarılı.');
-        updateHeader();
-        return;
-      }
+      if (found) { save(KEYS.session, { role: 'student', username: found.username, classNo: found.classNo }); updateHeader(); return; }
       if (hasCloud()) {
         try {
           const rows = await sbReq('students', 'GET', null, `?name=eq.${encodeURIComponent(username)}&pass=eq.${encodeURIComponent(pass)}`);
-          if (rows.length) {
-            save(KEYS.session, { role: 'student', username: rows[0].name, classNo: rows[0].class_no || 'Genel' });
-            alert('Giriş başarılı.');
-            updateHeader();
-            return;
-          }
+          if (rows.length) { save(KEYS.session, { role: 'student', username: rows[0].name, classNo: rows[0].class_no || 'Genel' }); updateHeader(); return; }
         } catch (_) {}
       }
-      alert('Kullanıcı adı veya şifre hatalı.');
+      alert('Bilgiler hatalı.');
     }
 
     function loginTeacher() {
@@ -465,27 +441,16 @@
         save(KEYS.session, { role: 'teacher', username: t.username });
         updateHeader();
         openTab('home');
-      } else {
-        alert('Öğretmen kullanıcı adı veya şifre hatalı.');
-      }
+      } else alert('Öğretmen bilgileri hatalı.');
     }
-
     function logoutMember() { localStorage.removeItem(KEYS.session); updateHeader(); }
-
-    function saveCloudConfig() {
-      save(KEYS.cloud, { url: (sbUrl.value || DEFAULT_CLOUD.url).trim().replace(/\/+$/, ''), key: (sbKey.value || DEFAULT_CLOUD.key).trim() });
-      updateHeader();
-      alert('Bulut ayarları kaydedildi.');
-    }
+    function saveCloudConfig() { save(KEYS.cloud, { url: (sbUrl.value || DEFAULT_CLOUD.url).trim().replace(/\/+$/, ''), key: (sbKey.value || DEFAULT_CLOUD.key).trim() }); updateHeader(); alert('Kaydedildi.'); }
     async function testCloudConnection() {
-      try {
-        const rows = await sbReq('questions', 'GET', null, '?select=id&limit=5');
-        alert(`Bağlantı başarılı (${rows.length} kayıt örneği).`);
-      } catch (e) { alert('Hata: ' + e.message); }
+      try { const rows = await sbReq('contents', 'GET', null, '?select=id&limit=5'); alert(`Bağlantı başarılı (${rows.length} kayıt).`); }
+      catch (e) { alert('Hata: ' + e.message); }
     }
     function loadCloudInputs() { const c = getCloud(); sbUrl.value = c.url; sbKey.value = c.key; }
 
-    // KONULAR (9-10-11-12) PDF
     function selectGrade(g) {
       currentGrade = g;
       document.querySelectorAll('#gradeTabs button').forEach((b, i) => b.classList.toggle('active', [9,10,11,12][i] === g));
@@ -494,32 +459,27 @@
 
     async function uploadTopicPdf() {
       if (!isTeacher()) return alert('PDF yüklemek için öğretmen girişi yap.');
-      const title = topicTitle.value.trim();
-      const file = topicPdfFile.files[0];
-      if (!title || !file) return alert('Konu başlığı ve PDF seç.');
-      let url = URL.createObjectURL(file);
-      if (hasCloud()) {
-        try { url = await uploadToStorage(file, file.name, `topics/grade-${currentGrade}`); }
-        catch (e) { alert('Buluta yüklenemedi, oturum bağlantısı eklendi: ' + e.message); }
-      }
-      const list = load(KEYS.topics, []);
-      list.unshift({ grade: currentGrade, title, fileName: file.name, url, date: new Date().toLocaleDateString('tr-TR') });
-      save(KEYS.topics, list);
-      topicTitle.value = ''; topicPdfFile.value = '';
-      renderTopics();
+      const title = topicTitle.value.trim(), file = topicPdfFile.files[0];
+      if (!title || !file) return alert('Başlık ve PDF seç.');
+      try {
+        const url = hasCloud() ? await uploadToStorage(file, file.name, `topics/grade-${currentGrade}`) : URL.createObjectURL(file);
+        await addContent('topic', currentGrade, title, { fileName: file.name, url });
+        topicTitle.value = ''; topicPdfFile.value = '';
+        renderTopics(); renderHome();
+        alert('PDF buluta kaydedildi.');
+      } catch (e) { alert('Yükleme hatası: ' + e.message); }
     }
 
     function renderTopics() {
-      const list = load(KEYS.topics, []).filter(x => x.grade === currentGrade);
+      const list = cloudContents.filter(x => x.kind === 'topic' && x.grade === currentGrade);
       topicList.innerHTML = list.map(x => `
         <div class="item-box">
-          <strong>${x.title}</strong> <span class="muted">(${x.grade}. Sınıf · ${x.date})</span><br>
-          <a href="${x.url}" target="_blank" rel="noopener">${x.fileName} — PDF Aç / İndir</a>
+          <strong>${x.title}</strong> <span class="muted">(${x.grade}. Sınıf · ${x.date || ''})</span><br>
+          <a href="${x.url}" target="_blank" rel="noopener">${x.fileName || 'PDF'} — Aç / İndir</a>
         </div>
-      `).join('') || `<p class="muted">${currentGrade}. sınıf için henüz PDF yüklenmemiş.</p>`;
+      `).join('') || `<p class="muted">${currentGrade}. sınıf için henüz PDF yok.</p>`;
     }
 
-    // SORULAR + KIRPMA + TOPLU YAYIN
     async function loadPdfDocument() {
       const file = pdfFile.files[0];
       if (!file || !window.pdfjsLib) return null;
@@ -532,7 +492,6 @@
       if (!pdf) return alert('Önce PDF seç.');
       pdfPageImages.forEach(p => p.objectUrl && URL.revokeObjectURL(p.objectUrl));
       pdfPageImages = [];
-      pdfPagesArea.innerHTML = '<p class="muted">Sayfalar hazırlanıyor...</p>';
       for (let p = 1; p <= pdf.numPages; p++) {
         const page = await pdf.getPage(p);
         const vp = page.getViewport({ scale: 1.4 });
@@ -543,11 +502,7 @@
         pdfPageImages.push({ pageNum: p, blob, objectUrl: URL.createObjectURL(blob) });
       }
       pdfPagesArea.innerHTML = `<div class="page-grid">${pdfPageImages.map((pg, idx) => `
-        <div class="page-card">
-          <img src="${pg.objectUrl}" alt="Sayfa ${pg.pageNum}">
-          <div class="muted" style="margin:6px 0">Sayfa ${pg.pageNum}</div>
-          <button type="button" class="sec" style="width:100%" onclick="openCropModal(${idx})">Bölge Kırp</button>
-        </div>
+        <div class="page-card"><img src="${pg.objectUrl}"><div class="muted" style="margin:6px 0">Sayfa ${pg.pageNum}</div><button type="button" class="sec" style="width:100%" onclick="openCropModal(${idx})">Bölge Kırp</button></div>
       `).join('')}</div>`;
     }
 
@@ -558,10 +513,7 @@
       if (cropObjectUrl) URL.revokeObjectURL(cropObjectUrl);
       cropObjectUrl = URL.createObjectURL(pg.blob);
       const img = new Image();
-      img.onload = () => {
-        cropImg = img; cropCanvas.width = img.width || 800; cropCanvas.height = img.height || 1000;
-        drawCropCanvas(); cropModal.classList.add('open');
-      };
+      img.onload = () => { cropImg = img; cropCanvas.width = img.width || 800; cropCanvas.height = img.height || 1000; drawCropCanvas(); cropModal.classList.add('open'); };
       img.onerror = () => { alert('Görsel açılamadı.'); closeCropModal(); };
       img.src = cropObjectUrl;
     }
@@ -636,7 +588,7 @@
         }
         text = pages.join('\n').replace(/\s+([A-E])[\)\.\-:]/g, '\n$1) ').replace(/\s+(\d{1,2})[\)\.]\s+/g, '\n$1. ');
       }
-      if (!text) return alert('Metin bulunamadı; PDF Sayfalarını Görsele Çevir ile kırpabilirsin.');
+      if (!text) return alert('Metin bulunamadı.');
       drafts = parseQuestionText(text);
       renderDrafts();
     }
@@ -646,8 +598,8 @@
     function renderDrafts() {
       draftsArea.innerHTML = drafts.map((d, i) => `
         <div class="draft">
-          <div class="row" style="justify-content:space-between"><strong>Taslak ${i + 1} (${d.grade}. Sınıf)</strong><button type="button" class="sec" onclick="drafts.splice(${i},1);renderDrafts()">Sil</button></div>
-          <textarea rows="2" onchange="drafts[${i}].text=this.value" placeholder="Soru metni">${d.text}</textarea>
+          <div class="row" style="justify-content:space-between"><strong>Taslak ${i+1}</strong><button type="button" class="sec" onclick="drafts.splice(${i},1);renderDrafts()">Sil</button></div>
+          <textarea rows="2" onchange="drafts[${i}].text=this.value">${d.text}</textarea>
           ${d.imageUrl ? `<img src="${d.imageUrl}" class="q-map">` : ''}
           ${LETTERS.map((L, idx) => `<input value="${d.options[idx] || ''}" onchange="drafts[${i}].options[${idx}]=this.value" placeholder="${L} şıkkı">`).join('')}
           <select onchange="drafts[${i}].ans=Number(this.value)">
@@ -661,29 +613,27 @@
     async function publishAllDrafts() {
       const valid = drafts.filter(d => d.text && d.text.trim());
       if (!valid.length) return alert('Dolu soru metni yok.');
-      const qs = load(KEYS.questions, []);
-      let cloudOk = 0;
       for (const d of valid) {
-        if (hasCloud()) {
-          try {
-            await sbReq('questions', 'POST', { text: d.text.trim(), options: d.options, ans: d.ans, image_url: d.imageUrl?.startsWith('http') ? d.imageUrl : null });
-            cloudOk++;
-          } catch (_) {}
-        }
-        qs.unshift(d);
+        await addContent('question', d.grade || qGrade.value, d.text.trim().slice(0, 120), {
+          text: d.text.trim(),
+          options: d.options,
+          ans: d.ans,
+          imageUrl: d.imageUrl?.startsWith('http') ? d.imageUrl : ''
+        });
       }
-      save(KEYS.questions, qs); drafts = []; renderDrafts(); renderQuiz();
-      alert(`${valid.length} soru yayınlandı (bulut: ${cloudOk}).`);
+      drafts = []; renderDrafts(); renderQuiz(); renderHome();
+      alert(`${valid.length} soru buluta yayınlandı.`);
     }
 
     function renderQuiz() {
-      const qs = load(KEYS.questions, []);
-      if (!qs.length) { quizBox.innerHTML = '<p>Henüz soru yok.</p>'; return; }
+      const qs = cloudContents.filter(x => x.kind === 'question');
+      if (!qs.length) { quizBox.innerHTML = '<p class="muted">Henüz yayınlanmış soru yok.</p>'; return; }
       if (qIdx >= qs.length) {
         const s = currentMember();
         const res = load(KEYS.results, []);
         res.unshift({ student: s?.username || 'Misafir', classNo: s?.classNo || '-', score: `${qScore}/${qs.length}`, date: new Date().toLocaleString('tr-TR') });
         save(KEYS.results, res);
+        if (hasCloud()) sbReq('results', 'POST', { student: s?.username || 'Misafir', class_no: s?.classNo || '-', score: `${qScore}/${qs.length}` }).catch(() => {});
         quizBox.innerHTML = `<h3>Bitti! Skor: ${qScore}/${qs.length}</h3><button onclick="qIdx=0;qScore=0;qDone=false;renderQuiz()">Tekrar Çöz</button>`;
         return;
       }
@@ -698,56 +648,43 @@
     }
     function pickQ(i) {
       if (qDone) return; qDone = true;
-      const q = load(KEYS.questions, [])[qIdx];
+      const qs = cloudContents.filter(x => x.kind === 'question');
+      const q = qs[qIdx];
       const ok = i === q.ans; if (ok) qScore++;
       document.getElementById('o-' + q.ans).classList.add('ok');
       if (!ok) document.getElementById('o-' + i).classList.add('err');
-      qFb.innerHTML = `<button onclick="qIdx++;qDone=false;renderQuiz()">${qIdx+1 < load(KEYS.questions, []).length ? 'Sonraki Soru' : 'Bitir'}</button>`;
+      qFb.innerHTML = `<button onclick="qIdx++;qDone=false;renderQuiz()">${qIdx+1 < qs.length ? 'Sonraki Soru' : 'Bitir'}</button>`;
     }
 
-    // DENEMELER
-    function createExam() {
-      if (!isTeacher()) return alert('Deneme eklemek için öğretmen girişi yap.');
-      const title = examTitle.value.trim();
-      const qs = parseQuestionText(examBulkText.value.trim());
-      if (!title || !qs.length) return alert('Deneme adı ve en az 1 soru gerekli.');
-      const exams = load(KEYS.exams, []);
-      exams.unshift({ id: Date.now(), title, type: examType.value, duration: Number(examDuration.value) || 25, questions: qs });
-      save(KEYS.exams, exams);
+    async function createExam() {
+      if (!isTeacher()) return alert('Öğretmen girişi yap.');
+      const title = examTitle.value.trim(), qs = parseQuestionText(examBulkText.value.trim());
+      if (!title || !qs.length) return alert('Deneme adı ve soru gerekli.');
+      await addContent('exam', 12, title, { type: examType.value, duration: Number(examDuration.value) || 25, questions: qs });
       examTitle.value = ''; examBulkText.value = '';
-      renderExams();
+      renderExams(); renderHome();
     }
 
     function renderExams() {
-      const exams = load(KEYS.exams, []);
+      const exams = cloudContents.filter(x => x.kind === 'exam');
       examList.innerHTML = exams.map((ex, i) => `
         <div class="item-box">
-          <strong>${ex.title}</strong> <span class="muted">(${ex.type} · ${ex.duration} dk · ${ex.questions.length} soru)</span><br>
+          <strong>${ex.title}</strong> <span class="muted">(${ex.type || 'TYT'} · ${ex.duration || 25} dk · ${(ex.questions || []).length} soru)</span><br>
           <button style="margin-top:8px" onclick="startExam(${i})">Denemeye Başla</button>
         </div>
       `).join('') || '<p class="muted">Henüz deneme yok.</p>';
     }
 
-    function startExam(i) {
-      activeExam = load(KEYS.exams, [])[i];
-      examIdx = 0; examScore = 0; examDone = false;
-      renderExamQuestion();
-    }
-
+    function startExam(i) { activeExam = cloudContents.filter(x => x.kind === 'exam')[i]; examIdx = 0; examScore = 0; examDone = false; renderExamQuestion(); }
     function renderExamQuestion() {
       if (!activeExam) return;
       if (examIdx >= activeExam.questions.length) {
-        const s = currentMember();
-        const res = load(KEYS.results, []);
-        res.unshift({ student: s?.username || 'Misafir', classNo: s?.classNo || '-', score: `${activeExam.title}: ${examScore}/${activeExam.questions.length}`, date: new Date().toLocaleString('tr-TR') });
-        save(KEYS.results, res);
         examRunner.innerHTML = `<div class="item-box"><h3>${activeExam.title} Bitti!</h3><p>Skor: <b>${examScore}/${activeExam.questions.length}</b></p></div>`;
         return;
       }
       const q = activeExam.questions[examIdx];
       examRunner.innerHTML = `<div class="item-box"><div class="muted">${activeExam.title} · Soru ${examIdx+1}/${activeExam.questions.length}</div><h3>${q.text}</h3>${LETTERS.map((L, i) => `<button class="opt" id="eo-${i}" onclick="pickExam(${i})">${L}) ${q.options[i] || ''}</button>`).join('')}</div>`;
     }
-
     function pickExam(i) {
       if (examDone) return; examDone = true;
       const q = activeExam.questions[examIdx];
@@ -757,67 +694,53 @@
       examRunner.innerHTML += `<button style="margin-top:10px" onclick="examIdx++;examDone=false;renderExamQuestion()">Devam</button>`;
     }
 
-    // HARİTALAR (KENDİ GÖRSELİNİ YÜKLE)
     async function uploadMapImage() {
-      if (!isTeacher()) return alert('Harita yüklemek için öğretmen girişi yap.');
-      const title = mapTitle.value.trim();
-      const file = mapFile.files[0];
-      if (!title || !file) return alert('Başlık ve harita görseli seç.');
-      let url = URL.createObjectURL(file);
-      if (hasCloud()) { try { url = await uploadToStorage(file, file.name, 'maps'); } catch (_) {} }
-      const maps = load(KEYS.maps, []);
-      maps.unshift({ grade: mapGrade.value, title, note: mapNote.value.trim(), url });
-      save(KEYS.maps, maps);
+      if (!isTeacher()) return alert('Öğretmen girişi yap.');
+      const title = mapTitle.value.trim(), file = mapFile.files[0];
+      if (!title || !file) return alert('Başlık ve görsel seç.');
+      const url = hasCloud() ? await uploadToStorage(file, file.name, 'maps') : URL.createObjectURL(file);
+      await addContent('map', mapGrade.value, title, { note: mapNote.value.trim(), url });
       mapTitle.value = ''; mapNote.value = ''; mapFile.value = '';
-      renderMaps();
+      renderMaps(); renderHome();
     }
-
     function renderMaps() {
-      const maps = load(KEYS.maps, []);
-      mapList.innerHTML = maps.map(m => `
-        <div class="item-box">
-          <strong>${m.title}</strong> <span class="muted">(${m.grade}. Sınıf)</span>
-          ${m.note ? `<p class="muted">${m.note}</p>` : ''}
-          <img src="${m.url}" class="q-map" alt="${m.title}">
-        </div>
-      `).join('') || '<p class="muted">Henüz harita yüklenmemiş.</p>';
+      const maps = cloudContents.filter(x => x.kind === 'map');
+      mapList.innerHTML = maps.map(m => `<div class="item-box"><strong>${m.title}</strong> <span class="muted">(${m.grade}. Sınıf)</span>${m.note ? `<p class="muted">${m.note}</p>` : ''}<img src="${m.url}" class="q-map"></div>`).join('') || '<p class="muted">Henüz harita yok.</p>';
     }
 
-    // VİDEOLAR (KENDİ VİDEONU YÜKLE)
     async function uploadVideoFile() {
-      if (!isTeacher()) return alert('Video yüklemek için öğretmen girişi yap.');
-      const title = videoTitle.value.trim();
-      const file = videoFile.files[0];
-      if (!title || !file) return alert('Başlık ve video dosyası seç.');
-      let url = URL.createObjectURL(file);
-      if (hasCloud()) { try { url = await uploadToStorage(file, file.name, 'videos'); } catch (_) {} }
-      const videos = load(KEYS.videos, []);
-      videos.unshift({ grade: videoGrade.value, title, url });
-      save(KEYS.videos, videos);
+      if (!isTeacher()) return alert('Öğretmen girişi yap.');
+      const title = videoTitle.value.trim(), file = videoFile.files[0];
+      if (!title || !file) return alert('Başlık ve video seç.');
+      const url = hasCloud() ? await uploadToStorage(file, file.name, 'videos') : URL.createObjectURL(file);
+      await addContent('video', videoGrade.value, title, { url });
       videoTitle.value = ''; videoFile.value = '';
-      renderVideos();
+      renderVideos(); renderHome();
     }
-
     function renderVideos() {
-      const videos = load(KEYS.videos, []);
-      videoList.innerHTML = videos.map(v => `
-        <div class="item-box">
-          <strong>${v.title}</strong> <span class="muted">(${v.grade}. Sınıf)</span>
-          <video src="${v.url}" controls playsinline></video>
-        </div>
-      `).join('') || '<p class="muted">Henüz video yüklenmemiş.</p>';
+      const videos = cloudContents.filter(x => x.kind === 'video');
+      videoList.innerHTML = videos.map(v => `<div class="item-box"><strong>${v.title}</strong> <span class="muted">(${v.grade}. Sınıf)</span><video src="${v.url}" controls playsinline></video></div>`).join('') || '<p class="muted">Henüz video yok.</p>';
     }
 
-    function renderResults() {
+    async function renderResults() {
       if (!isTeacher()) { resultsHint.textContent = 'Sonuçlar öğretmen girişinde görünür.'; resultsBody.innerHTML = ''; return; }
       resultsHint.textContent = 'Kayıtlı sonuçlar:';
-      const rows = load(KEYS.results, []);
+      let rows = load(KEYS.results, []);
+      if (hasCloud()) {
+        try {
+          const remote = await sbReq('results', 'GET', null, '?order=id.desc');
+          rows = remote.map(r => ({ student: r.student, classNo: r.class_no, score: r.score, date: new Date(r.created_at).toLocaleString('tr-TR') }));
+        } catch (_) {}
+      }
       resultsBody.innerHTML = rows.map(r => `<tr><td>${r.student}</td><td>${r.classNo}</td><td>${r.score}</td><td>${r.date}</td></tr>`).join('') || '<tr><td colspan="4">Henüz kayıt yok.</td></tr>';
     }
 
-    updateHeader();
-    renderHome();
-    renderResults();
+    (async () => {
+      updateHeader();
+      await syncContents();
+      renderHome();
+      await renderResults();
+    })();
   </script>
 </body>
 </html>
