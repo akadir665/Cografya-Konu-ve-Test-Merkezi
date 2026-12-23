@@ -17,7 +17,7 @@
     input, textarea, select { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; margin:6px 0 12px; font-size:15px; background:#fff; }
     button { background:var(--pri); color:#fff; border:0; border-radius:10px; padding:10px 14px; font-size:14px; font-weight:600; cursor:pointer; }
     button.sec { background:#e2e8f0; color:#0f172a; }
-    button.warn { background:#fef3c7; color:#92400e; }
+    button.bulk { width:100%; padding:14px; font-size:16px; margin-top:14px; }
     .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
     .hidden { display:none; }
     .opt { display:block; width:100%; text-align:left; background:#f8fafc; color:var(--txt); border:1px solid #cbd5e1; margin-top:8px; }
@@ -34,6 +34,9 @@
     .page-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; margin-top:12px; }
     .page-card { border:1px solid #cbd5e1; border-radius:10px; padding:8px; background:#f8fafc; }
     .page-card img { width:100%; height:130px; object-fit:cover; border-radius:8px; background:#fff; }
+    .crop-modal { position:fixed; inset:0; background:rgba(15,23,42,.8); z-index:50; display:flex; align-items:center; justify-content:center; padding:12px; }
+    .crop-box { background:#fff; border-radius:14px; padding:14px; max-width:780px; width:100%; max-height:92vh; overflow:auto; }
+    #cropCanvas { width:100%; height:auto; border:1px solid #cbd5e1; border-radius:10px; touch-action:none; display:block; background:#f8fafc; }
   </style>
 </head>
 <body>
@@ -83,7 +86,7 @@
     <section id="tab-pdf">
       <div class="card">
         <h3>PDF'den 5 Şıklı Soruya Çevir</h3>
-        <p class="muted">Metin içeren PDF'lerde taslak üretir; sayfa görsellerini çıkarıp doğrudan taslağa bağlayabilir veya haritalı/taranmış sorular için boş kart açabilirsin.</p>
+        <p class="muted">Metin içeren PDF'lerde taslak üretir; sayfa görsellerinden bölge kırpıp taslağa aktarabilir veya tüm taslakları en alttan tek seferde yayınlayabilirsin.</p>
         <input type="file" id="pdfFile" accept="application/pdf">
         <textarea id="pdfTextFallback" rows="5" placeholder="Örnek:&#10;1. Haritada numaralanmış alanların hangisinde...&#10;A) Şık 1&#10;B) Şık 2&#10;C) Şık 3&#10;D) Şık 4&#10;E) Şık 5&#10;Cevap: B"></textarea>
         <div class="row">
@@ -93,6 +96,7 @@
         </div>
         <div id="pdfPagesArea"></div>
         <div id="draftsArea"></div>
+        <div id="bulkPublishArea"></div>
       </div>
     </section>
 
@@ -127,6 +131,19 @@
     </section>
   </main>
 
+  <div id="cropModal" class="crop-modal hidden">
+    <div class="crop-box">
+      <h3 style="margin-top:0">Soru Alanını Kırp</h3>
+      <p class="muted">Görsel üzerinde parmağınla veya fareyle sürükleyerek yalnızca ilgili sorunun/haritanın alanını seç.</p>
+      <canvas id="cropCanvas"></canvas>
+      <div class="row" style="margin-top:12px">
+        <button onclick="applyCropToNewDraft()">Kırpılan Alanı Yeni Taslağa Ekle</button>
+        <button class="sec" onclick="resetCropRect()">Seçimi Sıfırla</button>
+        <button class="sec" onclick="closeCropModal()">Kapat</button>
+      </div>
+    </div>
+  </div>
+
   <nav>
     <button id="btn-pdf" class="active" onclick="openTab('pdf')">PDF→Soru</button>
     <button id="btn-quiz" onclick="openTab('quiz')">Quiz</button>
@@ -145,7 +162,7 @@
     const KEYS = {
       students: 'akadir_students_v1',
       session: 'akadir_session_v1',
-      questions: 'akadir_questions_v5',
+      questions: 'akadir_questions_v6',
       results: 'akadir_results_v1',
       homework: 'akadir_homework_v1',
       cloud: 'akadir_cloud_v1',
@@ -166,6 +183,7 @@
     }
 
     let drafts = [], pdfPageImages = [], qIdx = 0, qScore = 0, qDone = false;
+    let cropImg = null, cropPageNum = 1, cropStart = null, cropRect = null, isCropping = false;
 
     function getCloud() {
       const c = load(KEYS.cloud, null) || {};
@@ -323,7 +341,7 @@
       pdfPagesArea.innerHTML = '<p class="muted">Sayfalar görsele çevriliyor...</p>';
       for (let p = 1; p <= pdf.numPages; p++) {
         const page = await pdf.getPage(p);
-        const viewport = page.getViewport({ scale: 1.4 });
+        const viewport = page.getViewport({ scale: 1.5 });
         const canvas = document.createElement('canvas');
         canvas.width = viewport.width;
         canvas.height = viewport.height;
@@ -345,11 +363,119 @@
             <div class="page-card">
               <img src="${pg.dataUrl}" alt="Sayfa ${pg.pageNum}">
               <div class="muted" style="margin:6px 0">Sayfa ${pg.pageNum}</div>
-              <button type="button" class="sec" style="width:100%" onclick="createDraftFromPage(${idx})">Taslak Aç</button>
+              <div class="row">
+                <button type="button" class="sec" style="flex:1" onclick="openCropModal(${idx})">Bölge Kırp</button>
+                <button type="button" class="sec" style="flex:1" onclick="createDraftFromPage(${idx})">Tam Sayfa</button>
+              </div>
             </div>
           `).join('')}
         </div>
       `;
+    }
+
+    function openCropModal(pageIdx) {
+      const pg = pdfPageImages[pageIdx];
+      if (!pg) return;
+      cropPageNum = pg.pageNum;
+      cropRect = null;
+      const img = new Image();
+      img.onload = () => {
+        cropImg = img;
+        cropCanvas.width = img.width;
+        cropCanvas.height = img.height;
+        drawCropCanvas();
+        cropModal.classList.remove('hidden');
+      };
+      img.src = pg.dataUrl;
+    }
+
+    function closeCropModal() {
+      cropModal.classList.add('hidden');
+      isCropping = false;
+    }
+
+    function resetCropRect() {
+      cropRect = null;
+      drawCropCanvas();
+    }
+
+    function getCanvasPoint(e) {
+      const rect = cropCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: ((clientX - rect.left) / rect.width) * cropCanvas.width,
+        y: ((clientY - rect.top) / rect.height) * cropCanvas.height
+      };
+    }
+
+    function drawCropCanvas() {
+      const ctx = cropCanvas.getContext('2d');
+      ctx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+      if (cropImg) ctx.drawImage(cropImg, 0, 0);
+      if (cropRect) {
+        ctx.save();
+        ctx.strokeStyle = '#0f766e';
+        ctx.lineWidth = Math.max(3, cropCanvas.width / 180);
+        ctx.fillStyle = 'rgba(15, 118, 110, 0.16)';
+        ctx.fillRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+        ctx.strokeRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+        ctx.restore();
+      }
+    }
+
+    cropCanvas.addEventListener('pointerdown', e => {
+      isCropping = true;
+      cropStart = getCanvasPoint(e);
+      cropRect = { x: cropStart.x, y: cropStart.y, w: 0, h: 0 };
+      drawCropCanvas();
+    });
+
+    cropCanvas.addEventListener('pointermove', e => {
+      if (!isCropping || !cropStart) return;
+      const pt = getCanvasPoint(e);
+      cropRect = {
+        x: Math.min(cropStart.x, pt.x),
+        y: Math.min(cropStart.y, pt.y),
+        w: Math.abs(pt.x - cropStart.x),
+        h: Math.abs(pt.y - cropStart.y)
+      };
+      drawCropCanvas();
+    });
+
+    window.addEventListener('pointerup', () => { isCropping = false; });
+
+    async function applyCropToNewDraft() {
+      if (!cropImg || !cropRect || cropRect.w < 20 || cropRect.h < 20) {
+        return alert('Önce görsel üzerinde bir alan sürükleyip seç.');
+      }
+      const out = document.createElement('canvas');
+      out.width = Math.round(cropRect.w);
+      out.height = Math.round(cropRect.h);
+      out.getContext('2d').drawImage(
+        cropImg,
+        cropRect.x, cropRect.y, cropRect.w, cropRect.h,
+        0, 0, out.width, out.height
+      );
+      const dataUrl = out.toDataURL('image/png');
+      const blob = await (await fetch(dataUrl)).blob();
+
+      let imageUrl = dataUrl;
+      if (hasCloud()) {
+        try {
+          imageUrl = await uploadBlobToStorage(blob, `kirp_s${cropPageNum}.png`, 'question-maps');
+        } catch (err) {
+          alert('Kırpılan görsel buluta yüklenemedi, yerel önizleme eklendi: ' + err.message);
+        }
+      }
+      drafts.push({
+        text: `Sayfa ${cropPageNum} kırpılmış soru`,
+        options: ['','','','',''],
+        ans: 0,
+        imageUrl
+      });
+      closeCropModal();
+      renderDrafts();
     }
 
     async function createDraftFromPage(pageIdx) {
@@ -363,7 +489,7 @@
           alert('Sayfa görseli buluta yüklenemedi, yerel önizleme eklendi: ' + err.message);
         }
       }
-      drafts.unshift({
+      drafts.push({
         text: `Sayfa ${pg.pageNum} sorusu`,
         options: ['','','','',''],
         ans: 0,
@@ -396,7 +522,7 @@
       }
 
       if (!text) {
-        alert('Bu PDF metin içermiyor. "PDF Sayfalarını Görsele Çevir" ile sayfaları açıp taslak oluşturabilirsin.');
+        alert('Bu PDF metin içermiyor. "PDF Sayfalarını Görsele Çevir" ile sayfaları açıp bölge kırpabilirsin.');
         return;
       }
 
@@ -475,10 +601,18 @@
       renderDrafts();
     }
 
+    function removeDraft(i) {
+      drafts.splice(i, 1);
+      renderDrafts();
+    }
+
     function renderDrafts() {
       draftsArea.innerHTML = drafts.map((d, i) => `
         <div class="draft">
-          <strong>Taslak ${i + 1}</strong>
+          <div class="row" style="justify-content:space-between">
+            <strong>Taslak ${i + 1}</strong>
+            <button type="button" class="sec" style="padding:6px 10px" onclick="removeDraft(${i})">Sil</button>
+          </div>
           <textarea rows="2" onchange="drafts[${i}].text=this.value" placeholder="Soru metni">${d.text}</textarea>
           <div class="muted">Harita / Görsel (opsiyonel)</div>
           <input type="file" accept="image/*" onchange="attachDraftMap(${i}, this)">
@@ -487,36 +621,47 @@
           <select onchange="drafts[${i}].ans=Number(this.value)">
             ${LETTERS.map((L, idx) => `<option value="${idx}" ${d.ans===idx?'selected':''}>Doğru Cevap: ${L}</option>`).join('')}
           </select>
-          <button onclick="publishDraft(${i})">Quiz'e Yayınla</button>
         </div>
       `).join('');
+
+      bulkPublishArea.innerHTML = drafts.length
+        ? `<button type="button" class="bulk" onclick="publishAllDrafts()">Tüm Taslakları Quiz'e Yayınla (${drafts.length} Soru)</button>`
+        : '';
     }
 
-    async function publishDraft(i) {
-      const d = drafts[i];
-      if (!d.text.trim()) return alert('Soru metni boş olamaz.');
-      const cloudImageUrl = d.imageUrl && d.imageUrl.startsWith('http') ? d.imageUrl : null;
-      let syncedCloud = false;
+    async function publishAllDrafts() {
+      const valid = drafts.filter(d => d.text && d.text.trim());
+      if (!valid.length) return alert('Yayınlanacak en az bir dolu soru metni olmalı.');
 
-      if (hasCloud()) {
-        try {
-          await sbReq('questions', 'POST', { text: d.text, options: d.options, ans: d.ans, image_url: cloudImageUrl });
-          syncedCloud = true;
-        } catch (_) {
+      let cloudOk = 0, cloudFail = 0;
+      const qs = load(KEYS.questions, []);
+
+      for (const d of valid) {
+        const cloudImageUrl = d.imageUrl && d.imageUrl.startsWith('http') ? d.imageUrl : null;
+        if (hasCloud()) {
           try {
-            await sbReq('questions', 'POST', { text: d.text, options: d.options, ans: d.ans });
-            syncedCloud = true;
-          } catch (err) {
-            alert('Buluta yazılamadı (yalnızca bu cihazda kaydedildi): ' + err.message);
+            await sbReq('questions', 'POST', { text: d.text.trim(), options: d.options, ans: d.ans, image_url: cloudImageUrl });
+            cloudOk++;
+          } catch (_) {
+            try {
+              await sbReq('questions', 'POST', { text: d.text.trim(), options: d.options, ans: d.ans });
+              cloudOk++;
+            } catch (err) {
+              cloudFail++;
+            }
           }
         }
+        qs.unshift({ text: d.text.trim(), options: d.options, ans: d.ans, imageUrl: d.imageUrl || '' });
       }
-      const qs = load(KEYS.questions, []);
-      qs.unshift({ text: d.text, options: d.options, ans: d.ans, imageUrl: d.imageUrl || '' });
+
       save(KEYS.questions, qs);
-      drafts.splice(i, 1);
+      drafts = [];
       renderDrafts();
-      alert(syncedCloud ? 'Soru buluta ve Quiz’e yayınlandı.' : 'Soru yerel Quiz’e eklendi.');
+      alert(
+        hasCloud()
+          ? `${valid.length} soru işlendi. Buluta yazılan: ${cloudOk}, hata veren: ${cloudFail}.`
+          : `${valid.length} soru yerel Quiz'e eklendi.`
+      );
     }
 
     async function getQuizQuestions() {
