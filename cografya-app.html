@@ -6,38 +6,47 @@
   <title>akadir Coğrafya — Sınıf Platformu</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
-    :root { --bg:#f4f6f9; --card:#fff; --pri:#0f766e; --txt:#0f172a; --mut:#64748b; --ok:#15803d; --err:#b91c1c; }
+    :root { --bg:#f4f6f9; --card:#fff; --pri:#0f766e; --txt:#0f172a; --mut:#64748b; --ok:#15803d; --err:#b91c1c; --bd:#cbd5e1; }
     * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--txt); padding-bottom:88px; }
+    body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--txt); padding-bottom:92px; }
     header { background:var(--pri); color:#fff; padding:12px 16px; position:sticky; top:0; z-index:20; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
     header h1 { margin:0; font-size:17px; }
     .pill { font-size:12px; background:rgba(255,255,255,.18); padding:4px 10px; border-radius:999px; }
-    main { max-width:900px; margin:16px auto; padding:0 12px; }
+    main { max-width:960px; margin:16px auto; padding:0 12px; }
     .card { background:var(--card); border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(15,23,42,.06); }
-    input, textarea, select { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:10px; margin:6px 0 12px; font-size:15px; background:#fff; }
+    input, textarea, select { width:100%; padding:10px 12px; border:1px solid var(--bd); border-radius:10px; margin:6px 0 12px; font-size:15px; background:#fff; }
     button { background:var(--pri); color:#fff; border:0; border-radius:10px; padding:10px 14px; font-size:14px; font-weight:600; cursor:pointer; }
-    button.sec { background:#e2e8f0; color:#0f172a; }
-    button.bulk { width:100%; padding:14px; font-size:16px; margin-top:14px; }
+    button.sec { background:#e2e8f0; color:var(--txt); }
+    button.bulk { width:100%; padding:14px; font-size:16px; margin-top:12px; }
     .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .grid2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; }
     .hidden { display:none !important; }
-    .opt { display:block; width:100%; text-align:left; background:#f8fafc; color:var(--txt); border:1px solid #cbd5e1; margin-top:8px; }
+    .muted { color:var(--mut); font-size:13px; }
+    .top-nav { display:flex; gap:6px; overflow-x:auto; padding:8px 12px; background:#fff; border-bottom:1px solid #e2e8f0; position:sticky; top:56px; z-index:15; }
+    .top-nav button { background:#f1f5f9; color:var(--txt); white-space:nowrap; padding:8px 12px; font-size:13px; }
+    .top-nav button.active { background:var(--pri); color:#fff; }
+    .grade-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+    .grade-tabs button { background:#e2e8f0; color:var(--txt); }
+    .grade-tabs button.active { background:var(--pri); color:#fff; }
+    .item-box { border:1px solid #e2e8f0; border-radius:12px; padding:12px; margin-top:10px; background:#f8fafc; }
+    .draft { border:1px dashed #94a3b8; border-radius:12px; padding:12px; margin-top:10px; background:#f8fafc; }
+    .q-map { width:100%; max-height:340px; object-fit:contain; border-radius:12px; border:1px solid var(--bd); background:#fff; margin:10px 0; }
+    video { width:100%; max-height:380px; border-radius:12px; background:#000; margin:10px 0; }
+    .opt { display:block; width:100%; text-align:left; background:#f8fafc; color:var(--txt); border:1px solid var(--bd); margin-top:8px; }
     .opt.ok { background:#dcfce7; border-color:var(--ok); color:var(--ok); }
     .opt.err { background:#fee2e2; border-color:var(--err); color:var(--err); }
     table { width:100%; border-collapse:collapse; font-size:14px; }
     th, td { border-bottom:1px solid #e2e8f0; padding:8px; text-align:left; }
-    nav { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid #e2e8f0; display:grid; grid-template-columns:repeat(5,1fr); z-index:30; }
-    nav button { background:transparent; color:var(--mut); border-radius:0; padding:10px 4px; font-size:12px; }
-    nav button.active { color:var(--pri); background:#f0fdfa; }
-    .muted { color:var(--mut); font-size:13px; }
-    .draft { border:1px dashed #94a3b8; border-radius:12px; padding:12px; margin-top:10px; background:#f8fafc; }
-    .q-map { width:100%; max-height:320px; object-fit:contain; border-radius:12px; border:1px solid #cbd5e1; background:#f8fafc; margin:10px 0; }
-    .page-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; margin-top:12px; }
-    .page-card { border:1px solid #cbd5e1; border-radius:10px; padding:8px; background:#f8fafc; }
-    .page-card img { width:100%; height:130px; object-fit:cover; border-radius:8px; background:#fff; }
-    .crop-modal { position:fixed; inset:0; background:rgba(15,23,42,.8); z-index:50; display:none; align-items:center; justify-content:center; padding:12px; }
+    .page-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); gap:10px; margin-top:12px; }
+    .page-card { border:1px solid var(--bd); border-radius:10px; padding:8px; background:#f8fafc; }
+    .page-card img { width:100%; height:125px; object-fit:cover; border-radius:8px; background:#fff; }
+    .crop-modal { position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:50; display:none; align-items:center; justify-content:center; padding:12px; }
     .crop-modal.open { display:flex; }
     .crop-box { background:#fff; border-radius:14px; padding:14px; max-width:780px; width:100%; max-height:92vh; overflow:auto; }
-    #cropCanvas { width:100%; height:auto; border:1px solid #cbd5e1; border-radius:10px; touch-action:none; display:block; background:#f8fafc; }
+    #cropCanvas { width:100%; height:auto; border:1px solid var(--bd); border-radius:10px; touch-action:none; display:block; background:#f8fafc; }
+    nav.bot-nav { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid #e2e8f0; display:grid; grid-template-columns:repeat(6,1fr); z-index:30; }
+    nav.bot-nav button { background:transparent; color:var(--mut); border-radius:0; padding:10px 2px; font-size:11px; }
+    nav.bot-nav button.active { color:var(--pri); background:#f0fdfa; }
   </style>
 </head>
 <body>
@@ -45,112 +54,236 @@
     <h1>akadir Coğrafya</h1>
     <div class="row">
       <span class="pill" id="modePill">Bulut Aktif</span>
-      <span class="pill" id="userPill">Giriş Yapılmadı</span>
-      <button class="sec" style="padding:6px 10px" onclick="openTab('account')">Hesap</button>
+      <span class="pill" id="userPill">Üye Girişi Yok</span>
+      <button class="sec" style="padding:6px 10px" onclick="openTab('auth')">Üye / Giriş</button>
     </div>
   </header>
 
+  <div class="top-nav">
+    <button id="top-home" class="active" onclick="openTab('home')">Ana Sayfa</button>
+    <button id="top-topics" onclick="openTab('topics')">Konular (9-12)</button>
+    <button id="top-questions" onclick="openTab('questions')">Sorular</button>
+    <button id="top-exams" onclick="openTab('exams')">Denemeler</button>
+    <button id="top-maps" onclick="openTab('maps')">Haritalar</button>
+    <button id="top-videos" onclick="openTab('videos')">Videolar</button>
+    <button id="top-auth" onclick="openTab('auth')">Üye Ol / Giriş</button>
+  </div>
+
   <main>
-    <section id="tab-account" class="hidden">
+    <!-- ANA SAYFA -->
+    <section id="tab-home">
       <div class="card">
-        <h3>Öğrenci Kayıt / Giriş</h3>
-        <div class="row">
-          <input id="regName" placeholder="Ad Soyad" style="flex:1;min-width:180px">
-          <input id="regClass" placeholder="Sınıf / No (ör. 10-A / 245)" style="flex:1;min-width:160px">
-        </div>
-        <input id="regPass" type="password" placeholder="Şifre">
-        <div class="row">
-          <button onclick="registerStudent()">Kayıt Ol</button>
-          <button class="sec" onclick="loginStudent()">Giriş Yap</button>
-          <button class="sec" onclick="logout()">Çıkış</button>
-        </div>
+        <h2 style="margin-top:0">Ana Sayfa</h2>
+        <p class="muted">9, 10, 11 ve 12. sınıf coğrafya PDF'leri, 5 şıklı sorular, denemeler, harita görselleri ve ders videoları tek yerde.</p>
+        <div class="grid2" id="homeStats"></div>
       </div>
 
       <div class="card">
-        <h3>Öğretmen Paneli Girişi</h3>
-        <p class="muted">Varsayılan şifre: <code>akadir2026</code></p>
-        <input id="teacherPass" type="password" placeholder="Öğretmen şifresi">
-        <button onclick="loginTeacher()">Öğretmen Olarak Gir</button>
-      </div>
-
-      <div class="card">
-        <h3>Supabase Bağlantısı</h3>
-        <input id="sbUrl" placeholder="https://tqehfrhupoxrjftzfgai.supabase.co">
-        <input id="sbKey" placeholder="sb_publishable_... anahtarı">
+        <h3>Hızlı Geçiş</h3>
         <div class="row">
-          <button class="sec" onclick="saveCloudConfig()">Kaydet ve Bağlan</button>
-          <button class="sec" onclick="testCloudConnection()">Bağlantıyı Test Et</button>
+          <button onclick="openTab('topics')">Konular (9-12)</button>
+          <button class="sec" onclick="openTab('questions')">Sorular</button>
+          <button class="sec" onclick="openTab('exams')">Denemeler</button>
+          <button class="sec" onclick="openTab('maps')">Haritalar</button>
+          <button class="sec" onclick="openTab('videos')">Videolar</button>
         </div>
       </div>
-    </section>
 
-    <section id="tab-pdf">
       <div class="card">
-        <h3>PDF'den 5 Şıklı Soruya Çevir</h3>
-        <p class="muted">Metin içeren PDF'lerde taslak üretir; sayfa görsellerinden bölge kırpıp taslağa aktarabilir veya tüm taslakları en alttan tek seferde yayınlayabilirsin.</p>
-        <input type="file" id="pdfFile" accept="application/pdf">
-        <textarea id="pdfTextFallback" rows="5" placeholder="Örnek:&#10;1. Haritada numaralanmış alanların hangisinde...&#10;A) Şık 1&#10;B) Şık 2&#10;C) Şık 3&#10;D) Şık 4&#10;E) Şık 5&#10;Cevap: B"></textarea>
-        <div class="row">
-          <button onclick="parsePdfToDrafts()">Taslak Sorular Oluştur</button>
-          <button class="sec" onclick="renderPdfPagesToImages()">PDF Sayfalarını Görsele Çevir</button>
-          <button class="sec" onclick="addManualEmptyDraft()">+ Boş 5 Şıklı Soru Ekle</button>
-        </div>
-        <div id="pdfPagesArea"></div>
-        <div id="draftsArea"></div>
-        <div id="bulkPublishArea"></div>
-      </div>
-    </section>
-
-    <section id="tab-quiz" class="hidden">
-      <div class="card" id="quizBox"></div>
-    </section>
-
-    <section id="tab-results" class="hidden">
-      <div class="card">
-        <h3>Öğrenci Quiz Sonuçları</h3>
+        <h3>Sonuçlar (Öğretmen)</h3>
         <p class="muted" id="resultsHint"></p>
         <div style="overflow-x:auto">
           <table>
-            <thead><tr><th>Öğrenci</th><th>Sınıf/No</th><th>Skor</th><th>Tarih</th></tr></thead>
+            <thead><tr><th>Kullanıcı</th><th>Sınıf</th><th>Skor</th><th>Tarih</th></tr></thead>
             <tbody id="resultsBody"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <section id="tab-homework" class="hidden">
+    <!-- KONULAR (9-10-11-12) PDF YÜKLEME -->
+    <section id="tab-topics" class="hidden">
       <div class="card">
-        <h3>Ödev Teslimi (Kayıtlı Öğrenciler)</h3>
-        <input id="hwTitle" placeholder="Ödev başlığı (ör. İklim Tipleri Çalışma Kağıdı)">
-        <input type="file" id="hwFile" accept=".pdf,image/*,.doc,.docx">
-        <button onclick="submitHomework()">Ödevi Yükle</button>
+        <h3>Konular (9-10-11-12) — PDF Arşivi</h3>
+        <div class="grade-tabs" id="gradeTabs">
+          <button type="button" class="active" onclick="selectGrade(9)">9. Sınıf</button>
+          <button type="button" onclick="selectGrade(10)">10. Sınıf</button>
+          <button type="button" onclick="selectGrade(11)">11. Sınıf</button>
+          <button type="button" onclick="selectGrade(12)">12. Sınıf</button>
+        </div>
+        <div id="topicTeacherBox">
+          <input id="topicTitle" placeholder="Konu başlığı (ör. Doğal Sistemler - Harita Bilgisi)">
+          <input type="file" id="topicPdfFile" accept="application/pdf">
+          <button onclick="uploadTopicPdf()">Bu Sınıfa PDF Yükle</button>
+        </div>
+        <div id="topicList"></div>
       </div>
+    </section>
+
+    <!-- SORULAR -->
+    <section id="tab-questions" class="hidden">
+      <div class="card" id="questionBuilderCard">
+        <h3>PDF / Metinden 5 Şıklı Soru Hazırla</h3>
+        <p class="muted">Metin içeren PDF'lerden taslak çıkarabilir, sayfaları görsele çevirip bölge kırpabilir ve tüm taslakları en alttan tek seferde yayınlayabilirsin.</p>
+        <div class="row">
+          <select id="qGrade" style="max-width:170px">
+            <option value="9">9. Sınıf</option>
+            <option value="10">10. Sınıf</option>
+            <option value="11">11. Sınıf</option>
+            <option value="12">12. Sınıf</option>
+          </select>
+          <input type="file" id="pdfFile" accept="application/pdf" style="flex:1;min-width:200px">
+        </div>
+        <textarea id="pdfTextFallback" rows="4" placeholder="Örnek:&#10;1. Türkiye'de yükseltinin artması...&#10;A) ... B) ... C) ... D) ... E) ...&#10;Cevap: B"></textarea>
+        <div class="row">
+          <button onclick="parsePdfToDrafts()">Taslak Sorular Oluştur</button>
+          <button class="sec" onclick="renderPdfPagesToImages()">PDF Sayfalarını Görsele Çevir</button>
+          <button class="sec" onclick="addManualEmptyDraft()">+ Boş 5 Şıklı Soru</button>
+        </div>
+        <div id="pdfPagesArea"></div>
+        <div id="draftsArea"></div>
+        <div id="bulkPublishArea"></div>
+      </div>
+
+      <div class="card" id="quizBox"></div>
+    </section>
+
+    <!-- DENEMELER -->
+    <section id="tab-exams" class="hidden">
+      <div class="card" id="examBuilderCard">
+        <h3>Yeni Deneme Oluştur</h3>
+        <input id="examTitle" placeholder="Deneme adı (ör. TYT Coğrafya Deneme - 1)">
+        <div class="row">
+          <select id="examType" style="max-width:200px">
+            <option value="TYT">TYT</option>
+            <option value="AYT">AYT</option>
+            <option value="Okul">Okul Geneli</option>
+          </select>
+          <input id="examDuration" type="number" value="25" min="5" max="180" style="max-width:160px" placeholder="Süre (dk)">
+        </div>
+        <textarea id="examBulkText" rows="5" placeholder="1. Soru metni&#10;A) Şık A&#10;B) Şık B&#10;C) Şık C&#10;D) Şık D&#10;E) Şık E&#10;Cevap: A"></textarea>
+        <button onclick="createExam()">Denemeyi Kaydet ve Yayınla</button>
+      </div>
+
       <div class="card">
-        <h3>Yüklenen Ödevler</h3>
-        <div id="hwList"></div>
+        <h3>Yayınlanan Denemeler</h3>
+        <div id="examList"></div>
+        <div id="examRunner" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- HARİTALAR (KENDİ GÖRSELİNİ YÜKLE) -->
+    <section id="tab-maps" class="hidden">
+      <div class="card" id="mapUploadCard">
+        <h3>Harita Yükle</h3>
+        <input id="mapTitle" placeholder="Harita başlığı (ör. Türkiye İklim Bölgeleri)">
+        <div class="row">
+          <select id="mapGrade" style="max-width:170px">
+            <option value="9">9. Sınıf</option>
+            <option value="10">10. Sınıf</option>
+            <option value="11">11. Sınıf</option>
+            <option value="12">12. Sınıf</option>
+          </select>
+          <input type="file" id="mapFile" accept="image/*" style="flex:1;min-width:200px">
+        </div>
+        <textarea id="mapNote" rows="2" placeholder="Kısa harita notu (opsiyonel)"></textarea>
+        <button onclick="uploadMapImage()">Harita Görselini Yükle</button>
+      </div>
+
+      <div class="card">
+        <h3>Harita Arşivi</h3>
+        <div id="mapList"></div>
+      </div>
+    </section>
+
+    <!-- VİDEOLAR (KENDİ VİDEONU YÜKLE) -->
+    <section id="tab-videos" class="hidden">
+      <div class="card" id="videoUploadCard">
+        <h3>Ders Videosu Yükle</h3>
+        <input id="videoTitle" placeholder="Video başlığı (ör. İzobar ve Basınç Merkezleri)">
+        <div class="row">
+          <select id="videoGrade" style="max-width:170px">
+            <option value="9">9. Sınıf</option>
+            <option value="10">10. Sınıf</option>
+            <option value="11">11. Sınıf</option>
+            <option value="12">12. Sınıf</option>
+          </select>
+          <input type="file" id="videoFile" accept="video/*" style="flex:1;min-width:200px">
+        </div>
+        <button onclick="uploadVideoFile()">Videoyu Yükle</button>
+      </div>
+
+      <div class="card">
+        <h3>Video Arşivi</h3>
+        <div id="videoList"></div>
+      </div>
+    </section>
+
+    <!-- ÜYE OL / ÜYE GİRİŞİ (KULLANICI ADI + ŞİFRE) -->
+    <section id="tab-auth" class="hidden">
+      <div class="grid2">
+        <div class="card">
+          <h3>Üye Ol</h3>
+          <input id="regUsername" placeholder="Kullanıcı adı (ör. ogrenci10a)">
+          <input id="regClass" placeholder="Sınıf (ör. 10-A)">
+          <input id="regPassword" type="password" placeholder="Şifre">
+          <button onclick="registerMember()">Üye Ol</button>
+        </div>
+
+        <div class="card">
+          <h3>Üye Girişi</h3>
+          <input id="loginUsername" placeholder="Kullanıcı adı">
+          <input id="loginPassword" type="password" placeholder="Şifre">
+          <div class="row">
+            <button onclick="loginMember()">Giriş Yap</button>
+            <button class="sec" onclick="logoutMember()">Çıkış</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Öğretmen Girişi</h3>
+        <p class="muted">Varsayılan öğretmen kullanıcı adı: <code>akadir</code> · şifre: <code>akadir2026</code></p>
+        <div class="row">
+          <input id="teacherUser" value="akadir" placeholder="Öğretmen kullanıcı adı" style="flex:1;min-width:160px">
+          <input id="teacherPass" type="password" placeholder="Şifre" style="flex:1;min-width:160px">
+        </div>
+        <button onclick="loginTeacher()">Öğretmen Olarak Gir</button>
+      </div>
+
+      <div class="card">
+        <h3>Bulut Bağlantısı (Supabase)</h3>
+        <input id="sbUrl" placeholder="https://tqehfrhupoxrjftzfgai.supabase.co">
+        <input id="sbKey" placeholder="sb_publishable_... anahtarı">
+        <div class="row">
+          <button class="sec" onclick="saveCloudConfig()">Kaydet</button>
+          <button class="sec" onclick="testCloudConnection()">Bağlantıyı Test Et</button>
+        </div>
       </div>
     </section>
   </main>
 
+  <!-- KIRPMA MODALI -->
   <div id="cropModal" class="crop-modal">
     <div class="crop-box">
       <h3 style="margin-top:0">Soru Alanını Kırp</h3>
-      <p class="muted">Görsel üzerinde parmağınla veya fareyle sürükleyerek yalnızca ilgili sorunun/haritanın alanını seç.</p>
+      <p class="muted">Görsel üzerinde parmağınla veya fareyle sürükleyerek alanı seç.</p>
       <canvas id="cropCanvas"></canvas>
       <div class="row" style="margin-top:12px">
-        <button onclick="applyCropToNewDraft()">Kırpılan Alanı Yeni Taslağa Ekle</button>
+        <button onclick="applyCropToNewDraft()">Kırpılan Alanı Taslağa Ekle</button>
         <button class="sec" onclick="resetCropRect()">Seçimi Sıfırla</button>
         <button class="sec" onclick="closeCropModal()">Kapat</button>
       </div>
     </div>
   </div>
 
-  <nav>
-    <button id="btn-pdf" class="active" onclick="openTab('pdf')">PDF→Soru</button>
-    <button id="btn-quiz" onclick="openTab('quiz')">Quiz</button>
-    <button id="btn-results" onclick="openTab('results')">Sonuçlar</button>
-    <button id="btn-homework" onclick="openTab('homework')">Ödevler</button>
-    <button id="btn-account" onclick="openTab('account')">Hesap</button>
+  <nav class="bot-nav">
+    <button id="btn-home" class="active" onclick="openTab('home')">Ana</button>
+    <button id="btn-topics" onclick="openTab('topics')">Konular</button>
+    <button id="btn-questions" onclick="openTab('questions')">Sorular</button>
+    <button id="btn-exams" onclick="openTab('exams')">Deneme</button>
+    <button id="btn-maps" onclick="openTab('maps')">Harita</button>
+    <button id="btn-videos" onclick="openTab('videos')">Video</button>
   </nav>
 
   <script>
@@ -161,21 +294,25 @@
       key: 'sb_publishable_AL8yiYz7pi-_oCKAbbqTMQ_H-BqoaOA'
     };
     const KEYS = {
-      students: 'akadir_students_v1',
-      session: 'akadir_session_v1',
-      questions: 'akadir_questions_v8',
+      members: 'akadir_members_v1',
+      session: 'akadir_session_v2',
+      topics: 'akadir_topics_v1',
+      questions: 'akadir_questions_v9',
+      exams: 'akadir_exams_v1',
+      maps: 'akadir_maps_v1',
+      videos: 'akadir_videos_v1',
       results: 'akadir_results_v1',
-      homework: 'akadir_homework_v1',
       cloud: 'akadir_cloud_v1',
-      teacherPass: 'akadir_tpass_v1'
+      teacher: 'akadir_teacher_v1'
     };
     const load = (k, def) => JSON.parse(localStorage.getItem(k) || 'null') ?? def;
     const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-    if (!localStorage.getItem(KEYS.teacherPass)) localStorage.setItem(KEYS.teacherPass, 'akadir2026');
+    if (!localStorage.getItem(KEYS.teacher)) save(KEYS.teacher, { username: 'akadir', pass: 'akadir2026' });
     if (!localStorage.getItem(KEYS.cloud)) save(KEYS.cloud, DEFAULT_CLOUD);
     if (!localStorage.getItem(KEYS.questions)) {
       save(KEYS.questions, [{
+        grade: 9,
         text: 'Türkiye’de batıdan doğuya gidildikçe yükseltinin artması aşağıdakilerden hangisini etkiler?',
         options: ['Güneşlenme süresini','Ortalama sıcaklığı','Enlem derecesini','Çizgisel hızı','Alacakaranlık süresini'],
         ans: 1,
@@ -183,21 +320,21 @@
       }]);
     }
 
-    let drafts = [], pdfPageImages = [], qIdx = 0, qScore = 0, qDone = false;
+    let currentGrade = 9, drafts = [], pdfPageImages = [], qIdx = 0, qScore = 0, qDone = false;
     let cropImg = null, cropObjectUrl = '', cropPageNum = 1, cropStart = null, cropRect = null, isCropping = false;
+    let activeExam = null, examIdx = 0, examScore = 0, examDone = false;
+
+    const isTeacher = () => load(KEYS.session, null)?.role === 'teacher';
+    const currentMember = () => load(KEYS.session, null);
 
     function getCloud() {
       const c = load(KEYS.cloud, null) || {};
       return {
-        url: (c.url || DEFAULT_CLOUD.url).trim().replace(/^\[|\]$/g, '').split('](')[0].replace(/\/+$/, ''),
+        url: (c.url || DEFAULT_CLOUD.url).trim().replace(/\/+$/, ''),
         key: (c.key || DEFAULT_CLOUD.key).trim()
       };
     }
-
-    function hasCloud() {
-      const c = getCloud();
-      return Boolean(c.url && c.key);
-    }
+    const hasCloud = () => Boolean(getCloud().url && getCloud().key);
 
     async function sbReq(table, method = 'GET', body = null, query = '') {
       const c = getCloud();
@@ -215,15 +352,11 @@
       return method === 'GET' ? res.json() : res.json().catch(() => null);
     }
 
-    async function uploadBlobToStorage(blob, fileName, folderName) {
+    async function uploadToStorage(blob, fileName, folder) {
       const c = getCloud();
       const safeName = (fileName || 'dosya').replace(/[^a-zA-Z0-9._-]/g, '_');
-      const safeFolder = (folderName || 'ogrenci').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
-      const objectPath = `${safeFolder}/${Date.now()}_${safeName}`;
-      const uploadUrl = `${c.url}/storage/v1/object/${STORAGE_BUCKET}/${objectPath}`;
-      const bytes = await blob.arrayBuffer();
-
-      const res = await fetch(uploadUrl, {
+      const path = `${folder}/${Date.now()}_${safeName}`;
+      const res = await fetch(`${c.url}/storage/v1/object/${STORAGE_BUCKET}/${path}`, {
         method: 'POST',
         headers: {
           'apikey': c.key,
@@ -231,585 +364,460 @@
           'Content-Type': blob.type || 'application/octet-stream',
           'cache-control': '3600'
         },
-        body: bytes
+        body: await blob.arrayBuffer()
       });
       if (!res.ok) throw new Error(await res.text());
-      return `${c.url}/storage/v1/object/public/${STORAGE_BUCKET}/${objectPath}`;
+      return `${c.url}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
     }
 
     function openTab(tab) {
-      ['pdf','quiz','results','homework','account'].forEach(t => {
+      ['home','topics','questions','exams','maps','videos','auth'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
-        document.getElementById('btn-' + t).classList.toggle('active', t === tab);
+        document.getElementById('top-' + t)?.classList.toggle('active', t === tab);
+        document.getElementById('btn-' + t)?.classList.toggle('active', t === tab);
       });
-      if (tab === 'quiz') { qIdx = 0; qScore = 0; qDone = false; renderQuiz(); }
-      if (tab === 'results') renderResults();
-      if (tab === 'homework') renderHomework();
-      if (tab === 'account') loadCloudInputs();
+      if (tab === 'home') { renderHome(); renderResults(); }
+      if (tab === 'topics') renderTopics();
+      if (tab === 'questions') { qIdx = 0; qScore = 0; qDone = false; renderQuiz(); }
+      if (tab === 'exams') renderExams();
+      if (tab === 'maps') renderMaps();
+      if (tab === 'videos') renderVideos();
+      if (tab === 'auth') loadCloudInputs();
       updateHeader();
     }
 
     function updateHeader() {
-      const s = load(KEYS.session, null);
+      const s = currentMember();
       modePill.textContent = hasCloud() ? 'Bulut Aktif' : 'Yerel Mod';
-      if (!s) userPill.textContent = 'Giriş Yapılmadı';
-      else if (s.role === 'teacher') userPill.textContent = 'Öğretmen';
-      else userPill.textContent = `${s.name} (${s.classNo})`;
+      if (!s) userPill.textContent = 'Üye Girişi Yok';
+      else if (s.role === 'teacher') userPill.textContent = `Öğretmen (${s.username})`;
+      else userPill.textContent = `${s.username} · ${s.classNo}`;
+      const t = isTeacher();
+      topicTeacherBox.classList.toggle('hidden', !t);
+      questionBuilderCard.classList.toggle('hidden', !t);
+      examBuilderCard.classList.toggle('hidden', !t);
+      mapUploadCard.classList.toggle('hidden', !t);
+      videoUploadCard.classList.toggle('hidden', !t);
     }
 
-    async function registerStudent() {
-      const name = regName.value.trim(), classNo = regClass.value.trim(), pass = regPass.value;
-      if (!name || !classNo || !pass) return alert('Ad soyad, sınıf/no ve şifre gerekli.');
-      try {
-        if (hasCloud()) await sbReq('students', 'POST', { name, class_no: classNo, pass });
-        else {
-          const list = load(KEYS.students, []);
-          list.push({ name, classNo, pass });
-          save(KEYS.students, list);
-        }
-        save(KEYS.session, { role: 'student', name, classNo });
-        alert('Kayıt ve giriş tamamlandı.');
-        updateHeader();
-      } catch (err) {
-        alert('Kayıt hatası: ' + err.message);
-      }
+    function renderHome() {
+      const topics = load(KEYS.topics, []);
+      const qs = load(KEYS.questions, []);
+      const exams = load(KEYS.exams, []);
+      const maps = load(KEYS.maps, []);
+      const videos = load(KEYS.videos, []);
+      homeStats.innerHTML = [
+        ['Konu PDF', topics.length],
+        ['Soru', qs.length],
+        ['Deneme', exams.length],
+        ['Harita', maps.length],
+        ['Video', videos.length]
+      ].map(([k, v]) => `<div class="item-box"><strong>${v}</strong><div class="muted">${k}</div></div>`).join('');
     }
 
-    async function loginStudent() {
-      const name = regName.value.trim(), classNo = regClass.value.trim(), pass = regPass.value;
-      try {
-        if (hasCloud()) {
-          const q = `?name=eq.${encodeURIComponent(name)}&class_no=eq.${encodeURIComponent(classNo)}&pass=eq.${encodeURIComponent(pass)}`;
-          const rows = await sbReq('students', 'GET', null, q);
-          if (!rows.length) return alert('Bilgiler eşleşmedi.');
-        } else {
-          const found = load(KEYS.students, []).find(x => x.name === name && x.classNo === classNo && x.pass === pass);
-          if (!found) return alert('Bilgiler eşleşmedi.');
-        }
-        save(KEYS.session, { role: 'student', name, classNo });
-        updateHeader();
-      } catch (err) {
-        alert('Giriş hatası: ' + err.message);
+    // ÜYE OL / ÜYE GİRİŞİ (KULLANICI ADI + ŞİFRE)
+    async function registerMember() {
+      const username = regUsername.value.trim();
+      const classNo = regClass.value.trim() || 'Genel';
+      const pass = regPassword.value;
+      if (!username || !pass) return alert('Kullanıcı adı ve şifre gerekli.');
+      const members = load(KEYS.members, []);
+      if (members.some(m => m.username.toLowerCase() === username.toLowerCase())) {
+        return alert('Bu kullanıcı adı zaten kayıtlı.');
       }
+      members.push({ username, classNo, pass });
+      save(KEYS.members, members);
+      if (hasCloud()) {
+        try { await sbReq('students', 'POST', { name: username, class_no: classNo, pass }); } catch (_) {}
+      }
+      save(KEYS.session, { role: 'student', username, classNo });
+      alert('Üyelik oluşturuldu ve giriş yapıldı.');
+      updateHeader();
+    }
+
+    async function loginMember() {
+      const username = loginUsername.value.trim();
+      const pass = loginPassword.value;
+      const found = load(KEYS.members, []).find(m => m.username.toLowerCase() === username.toLowerCase() && m.pass === pass);
+      if (found) {
+        save(KEYS.session, { role: 'student', username: found.username, classNo: found.classNo });
+        alert('Giriş başarılı.');
+        updateHeader();
+        return;
+      }
+      if (hasCloud()) {
+        try {
+          const rows = await sbReq('students', 'GET', null, `?name=eq.${encodeURIComponent(username)}&pass=eq.${encodeURIComponent(pass)}`);
+          if (rows.length) {
+            save(KEYS.session, { role: 'student', username: rows[0].name, classNo: rows[0].class_no || 'Genel' });
+            alert('Giriş başarılı.');
+            updateHeader();
+            return;
+          }
+        } catch (_) {}
+      }
+      alert('Kullanıcı adı veya şifre hatalı.');
     }
 
     function loginTeacher() {
-      if (teacherPass.value !== localStorage.getItem(KEYS.teacherPass)) return alert('Öğretmen şifresi hatalı.');
-      save(KEYS.session, { role: 'teacher' });
-      updateHeader();
-      openTab('results');
-    }
-
-    function logout() { localStorage.removeItem(KEYS.session); updateHeader(); }
-
-    function saveCloudConfig() {
-      const cleanUrl = sbUrl.value.trim().replace(/^\[|\]$/g, '').split('](')[0].replace(/\/+$/, '');
-      const cleanKey = sbKey.value.trim();
-      save(KEYS.cloud, { url: cleanUrl || DEFAULT_CLOUD.url, key: cleanKey || DEFAULT_CLOUD.key });
-      sbUrl.value = cleanUrl || DEFAULT_CLOUD.url;
-      updateHeader();
-      alert('Supabase ayarları kaydedildi.');
-    }
-
-    async function testCloudConnection() {
-      try {
-        const rows = await sbReq('questions', 'GET', null, '?select=id&limit=5');
-        alert(`Bağlantı başarılı. Bulutta ${rows.length} soru örneği okundu.`);
-      } catch (err) {
-        alert('Bağlantı hatası: ' + err.message);
+      const t = load(KEYS.teacher, { username: 'akadir', pass: 'akadir2026' });
+      if (teacherUser.value.trim() === t.username && teacherPass.value === t.pass) {
+        save(KEYS.session, { role: 'teacher', username: t.username });
+        updateHeader();
+        openTab('home');
+      } else {
+        alert('Öğretmen kullanıcı adı veya şifre hatalı.');
       }
     }
 
-    function loadCloudInputs() {
-      const c = getCloud();
-      sbUrl.value = c.url;
-      sbKey.value = c.key;
+    function logoutMember() { localStorage.removeItem(KEYS.session); updateHeader(); }
+
+    function saveCloudConfig() {
+      save(KEYS.cloud, { url: (sbUrl.value || DEFAULT_CLOUD.url).trim().replace(/\/+$/, ''), key: (sbKey.value || DEFAULT_CLOUD.key).trim() });
+      updateHeader();
+      alert('Bulut ayarları kaydedildi.');
+    }
+    async function testCloudConnection() {
+      try {
+        const rows = await sbReq('questions', 'GET', null, '?select=id&limit=5');
+        alert(`Bağlantı başarılı (${rows.length} kayıt örneği).`);
+      } catch (e) { alert('Hata: ' + e.message); }
+    }
+    function loadCloudInputs() { const c = getCloud(); sbUrl.value = c.url; sbKey.value = c.key; }
+
+    // KONULAR (9-10-11-12) PDF
+    function selectGrade(g) {
+      currentGrade = g;
+      document.querySelectorAll('#gradeTabs button').forEach((b, i) => b.classList.toggle('active', [9,10,11,12][i] === g));
+      renderTopics();
     }
 
+    async function uploadTopicPdf() {
+      if (!isTeacher()) return alert('PDF yüklemek için öğretmen girişi yap.');
+      const title = topicTitle.value.trim();
+      const file = topicPdfFile.files[0];
+      if (!title || !file) return alert('Konu başlığı ve PDF seç.');
+      let url = URL.createObjectURL(file);
+      if (hasCloud()) {
+        try { url = await uploadToStorage(file, file.name, `topics/grade-${currentGrade}`); }
+        catch (e) { alert('Buluta yüklenemedi, oturum bağlantısı eklendi: ' + e.message); }
+      }
+      const list = load(KEYS.topics, []);
+      list.unshift({ grade: currentGrade, title, fileName: file.name, url, date: new Date().toLocaleDateString('tr-TR') });
+      save(KEYS.topics, list);
+      topicTitle.value = ''; topicPdfFile.value = '';
+      renderTopics();
+    }
+
+    function renderTopics() {
+      const list = load(KEYS.topics, []).filter(x => x.grade === currentGrade);
+      topicList.innerHTML = list.map(x => `
+        <div class="item-box">
+          <strong>${x.title}</strong> <span class="muted">(${x.grade}. Sınıf · ${x.date})</span><br>
+          <a href="${x.url}" target="_blank" rel="noopener">${x.fileName} — PDF Aç / İndir</a>
+        </div>
+      `).join('') || `<p class="muted">${currentGrade}. sınıf için henüz PDF yüklenmemiş.</p>`;
+    }
+
+    // SORULAR + KIRPMA + TOPLU YAYIN
     async function loadPdfDocument() {
       const file = pdfFile.files[0];
       if (!file || !window.pdfjsLib) return null;
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      const buf = await file.arrayBuffer();
-      return pdfjsLib.getDocument({ data: buf }).promise;
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      return pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
     }
 
     async function renderPdfPagesToImages() {
       const pdf = await loadPdfDocument();
-      if (!pdf) return alert('Önce bir PDF dosyası seç.');
-      pdfPageImages.forEach(pg => pg.objectUrl && URL.revokeObjectURL(pg.objectUrl));
+      if (!pdf) return alert('Önce PDF seç.');
+      pdfPageImages.forEach(p => p.objectUrl && URL.revokeObjectURL(p.objectUrl));
       pdfPageImages = [];
-      pdfPagesArea.innerHTML = '<p class="muted">Sayfalar görsele çevriliyor...</p>';
+      pdfPagesArea.innerHTML = '<p class="muted">Sayfalar hazırlanıyor...</p>';
       for (let p = 1; p <= pdf.numPages; p++) {
         const page = await pdf.getPage(p);
-        const viewport = page.getViewport({ scale: 1.4 });
+        const vp = page.getViewport({ scale: 1.4 });
         const canvas = document.createElement('canvas');
-        canvas.width = Math.round(viewport.width);
-        canvas.height = Math.round(viewport.height);
-        const ctx = canvas.getContext('2d');
-        await page.render({ canvasContext: ctx, viewport }).promise;
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-        const objectUrl = URL.createObjectURL(blob);
-        pdfPageImages.push({ pageNum: p, blob, objectUrl });
+        canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+        const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+        pdfPageImages.push({ pageNum: p, blob, objectUrl: URL.createObjectURL(blob) });
       }
-      renderPdfPagesGrid();
-    }
-
-    function renderPdfPagesGrid() {
-      if (!pdfPageImages.length) { pdfPagesArea.innerHTML = ''; return; }
-      pdfPagesArea.innerHTML = `
-        <div class="muted" style="margin-top:10px">Çıkarılan PDF Sayfaları (${pdfPageImages.length})</div>
-        <div class="page-grid">
-          ${pdfPageImages.map((pg, idx) => `
-            <div class="page-card">
-              <img src="${pg.objectUrl}" alt="Sayfa ${pg.pageNum}">
-              <div class="muted" style="margin:6px 0">Sayfa ${pg.pageNum}</div>
-              <div class="row">
-                <button type="button" class="sec" style="flex:1" onclick="openCropModal(${idx})">Bölge Kırp</button>
-                <button type="button" class="sec" style="flex:1" onclick="createDraftFromPage(${idx})">Tam Sayfa</button>
-              </div>
-            </div>
-          `).join('')}
+      pdfPagesArea.innerHTML = `<div class="page-grid">${pdfPageImages.map((pg, idx) => `
+        <div class="page-card">
+          <img src="${pg.objectUrl}" alt="Sayfa ${pg.pageNum}">
+          <div class="muted" style="margin:6px 0">Sayfa ${pg.pageNum}</div>
+          <button type="button" class="sec" style="width:100%" onclick="openCropModal(${idx})">Bölge Kırp</button>
         </div>
-      `;
+      `).join('')}</div>`;
     }
 
-    function openCropModal(pageIdx) {
-      const pg = pdfPageImages[pageIdx];
-      if (!pg || !pg.blob) return alert('Önce PDF sayfalarını görsele çevir.');
-      cropPageNum = pg.pageNum;
-      cropRect = null;
-      cropStart = null;
-      isCropping = false;
+    function openCropModal(idx) {
+      const pg = pdfPageImages[idx];
+      if (!pg?.blob) return;
+      cropPageNum = pg.pageNum; cropRect = null; cropStart = null; isCropping = false;
       if (cropObjectUrl) URL.revokeObjectURL(cropObjectUrl);
       cropObjectUrl = URL.createObjectURL(pg.blob);
-
       const img = new Image();
       img.onload = () => {
-        cropImg = img;
-        cropCanvas.width = img.width || 800;
-        cropCanvas.height = img.height || 1000;
-        drawCropCanvas();
-        cropModal.classList.add('open');
+        cropImg = img; cropCanvas.width = img.width || 800; cropCanvas.height = img.height || 1000;
+        drawCropCanvas(); cropModal.classList.add('open');
       };
-      img.onerror = () => {
-        alert('Sayfa görseli kırpma penceresine yüklenemedi.');
-        closeCropModal();
-      };
+      img.onerror = () => { alert('Görsel açılamadı.'); closeCropModal(); };
       img.src = cropObjectUrl;
     }
-
-    function closeCropModal() {
-      cropModal.classList.remove('open');
-      isCropping = false;
-      cropStart = null;
-      cropRect = null;
-    }
-
-    function resetCropRect() {
-      cropRect = null;
-      drawCropCanvas();
-    }
-
+    function closeCropModal() { cropModal.classList.remove('open'); isCropping = false; cropRect = null; }
+    function resetCropRect() { cropRect = null; drawCropCanvas(); }
     function getCanvasPoint(e) {
-      const rect = cropCanvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      return {
-        x: ((clientX - rect.left) / (rect.width || 1)) * cropCanvas.width,
-        y: ((clientY - rect.top) / (rect.height || 1)) * cropCanvas.height
-      };
+      const r = cropCanvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: ((cx - r.left) / (r.width || 1)) * cropCanvas.width, y: ((cy - r.top) / (r.height || 1)) * cropCanvas.height };
     }
-
     function drawCropCanvas() {
       const ctx = cropCanvas.getContext('2d');
       ctx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
       if (cropImg) ctx.drawImage(cropImg, 0, 0);
       if (cropRect) {
-        ctx.save();
-        ctx.strokeStyle = '#0f766e';
-        ctx.lineWidth = Math.max(3, cropCanvas.width / 180);
-        ctx.fillStyle = 'rgba(15, 118, 110, 0.16)';
-        ctx.fillRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
-        ctx.strokeRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
-        ctx.restore();
+        ctx.save(); ctx.strokeStyle = '#0f766e'; ctx.lineWidth = Math.max(3, cropCanvas.width / 180);
+        ctx.fillStyle = 'rgba(15,118,110,.16)'; ctx.fillRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+        ctx.strokeRect(cropRect.x, cropRect.y, cropRect.w, cropRect.h); ctx.restore();
       }
     }
-
-    cropCanvas.addEventListener('pointerdown', e => {
-      if (!cropImg) return;
-      isCropping = true;
-      cropStart = getCanvasPoint(e);
-      cropRect = { x: cropStart.x, y: cropStart.y, w: 0, h: 0 };
-      drawCropCanvas();
-    });
-
-    cropCanvas.addEventListener('pointermove', e => {
-      if (!isCropping || !cropStart) return;
-      const pt = getCanvasPoint(e);
-      cropRect = {
-        x: Math.min(cropStart.x, pt.x),
-        y: Math.min(cropStart.y, pt.y),
-        w: Math.abs(pt.x - cropStart.x),
-        h: Math.abs(pt.y - cropStart.y)
-      };
-      drawCropCanvas();
-    });
-
+    cropCanvas.addEventListener('pointerdown', e => { if (!cropImg) return; isCropping = true; cropStart = getCanvasPoint(e); cropRect = { x: cropStart.x, y: cropStart.y, w: 0, h: 0 }; drawCropCanvas(); });
+    cropCanvas.addEventListener('pointermove', e => { if (!isCropping || !cropStart) return; const pt = getCanvasPoint(e); cropRect = { x: Math.min(cropStart.x, pt.x), y: Math.min(cropStart.y, pt.y), w: Math.abs(pt.x - cropStart.x), h: Math.abs(pt.y - cropStart.y) }; drawCropCanvas(); });
     window.addEventListener('pointerup', () => { isCropping = false; });
 
     async function applyCropToNewDraft() {
-      if (!cropImg || !cropRect || cropRect.w < 20 || cropRect.h < 20) {
-        return alert('Önce görsel üzerinde bir alan sürükleyip seç.');
-      }
-      const out = document.createElement('canvas');
-      out.width = Math.round(cropRect.w);
-      out.height = Math.round(cropRect.h);
-      out.getContext('2d').drawImage(
-        cropImg,
-        cropRect.x, cropRect.y, cropRect.w, cropRect.h,
-        0, 0, out.width, out.height
-      );
-      const blob = await new Promise(resolve => out.toBlob(resolve, 'image/png'));
-      let imageUrl = '';
-      if (hasCloud() && blob) {
-        try {
-          imageUrl = await uploadBlobToStorage(blob, `kirp_s${cropPageNum}.png`, 'question-maps');
-        } catch (err) {
-          alert('Kırpılan görsel buluta yüklenemedi: ' + err.message);
-        }
-      }
-      if (!imageUrl && blob) imageUrl = URL.createObjectURL(blob);
-      drafts.push({
-        text: `Sayfa ${cropPageNum} kırpılmış soru`,
-        options: ['','','','',''],
-        ans: 0,
-        imageUrl
-      });
-      closeCropModal();
-      renderDrafts();
+      if (!cropImg || !cropRect || cropRect.w < 20 || cropRect.h < 20) return alert('Alan seç.');
+      const out = document.createElement('canvas'); out.width = Math.round(cropRect.w); out.height = Math.round(cropRect.h);
+      out.getContext('2d').drawImage(cropImg, cropRect.x, cropRect.y, cropRect.w, cropRect.h, 0, 0, out.width, out.height);
+      const blob = await new Promise(r => out.toBlob(r, 'image/png'));
+      let imageUrl = URL.createObjectURL(blob);
+      if (hasCloud()) { try { imageUrl = await uploadToStorage(blob, `kirp_s${cropPageNum}.png`, 'question-maps'); } catch (_) {} }
+      drafts.push({ grade: Number(qGrade.value), text: `Sayfa ${cropPageNum} kırpılmış soru`, options: ['','','','',''], ans: 0, imageUrl });
+      closeCropModal(); renderDrafts();
     }
 
-    async function createDraftFromPage(pageIdx) {
-      const pg = pdfPageImages[pageIdx];
-      if (!pg) return;
-      let imageUrl = pg.objectUrl;
-      if (hasCloud()) {
-        try {
-          imageUrl = await uploadBlobToStorage(pg.blob, `sayfa_${pg.pageNum}.png`, 'question-maps');
-        } catch (err) {
-          alert('Sayfa görseli buluta yüklenemedi, yerel önizleme eklendi: ' + err.message);
+    function parseQuestionText(raw) {
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = []; let cur = null; let seenOpts = false;
+      for (const l of lines) {
+        const am = l.match(/^(?:cevap|yanıt|doğru\s*cevap)\s*[:\-]?\s*([A-E])/i);
+        if (am && cur) { cur.ans = LETTERS.indexOf(am[1].toUpperCase()); continue; }
+        const om = l.match(/^([A-E])[\)\.\-:]\s*(.+)/);
+        if (om) {
+          if (!cur) cur = { grade: Number(qGrade.value), text: 'Soru', options: ['','','','',''], ans: 0, imageUrl: '' };
+          const idx = LETTERS.indexOf(om[1].toUpperCase());
+          if (idx >= 0) { cur.options[idx] = om[2].trim(); seenOpts = true; }
+          continue;
+        }
+        if (/^\d{1,2}[\)\.]\s+/.test(l) && cur && (seenOpts || cur.text.trim())) {
+          parsed.push(cur); cur = { grade: Number(qGrade.value), text: l, options: ['','','','',''], ans: 0, imageUrl: '' }; seenOpts = false;
+        } else if (!cur) cur = { grade: Number(qGrade.value), text: l, options: ['','','','',''], ans: 0, imageUrl: '' };
+        else if (!seenOpts) cur.text = `${cur.text} ${l}`.trim();
+        else {
+          const li = [...cur.options].map((v, i) => v ? i : -1).filter(i => i >= 0).pop();
+          if (li !== undefined) cur.options[li] = `${cur.options[li]} ${l}`.trim();
         }
       }
-      drafts.push({
-        text: `Sayfa ${pg.pageNum} sorusu`,
-        options: ['','','','',''],
-        ans: 0,
-        imageUrl
-      });
-      renderDrafts();
+      if (cur) parsed.push(cur);
+      return parsed;
     }
 
     async function parsePdfToDrafts() {
       let text = pdfTextFallback.value.trim();
       const pdf = await loadPdfDocument();
-
       if (!text && pdf) {
-        try {
-          const pages = [];
-          for (let p = 1; p <= pdf.numPages; p++) {
-            const page = await pdf.getPage(p);
-            const content = await page.getTextContent();
-            pages.push(content.items.map(it => it.str).join(' '));
-          }
-          text = pages
-            .join('\n')
-            .replace(/\s+([A-E])[\)\.\-:]/g, '\n$1) ')
-            .replace(/\s+(\d{1,2})[\)\.]\s+(?=[A-ZÇĞİÖŞÜ])/g, '\n$1. ')
-            .replace(/\s+(cevap|yanıt|doğru\s*cevap)\s*[:\-]/gi, '\nCevap: ')
-            .trim();
-        } catch (_) {
-          text = '';
+        const pages = [];
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const pg = await pdf.getPage(p);
+          const c = await pg.getTextContent();
+          pages.push(c.items.map(it => it.str).join(' '));
         }
+        text = pages.join('\n').replace(/\s+([A-E])[\)\.\-:]/g, '\n$1) ').replace(/\s+(\d{1,2})[\)\.]\s+/g, '\n$1. ');
       }
-
-      if (!text) {
-        alert('Bu PDF metin içermiyor. "PDF Sayfalarını Görsele Çevir" ile sayfaları açıp bölge kırpabilirsin.');
-        return;
-      }
-
-      const lines = text
-        .split(/\r?\n/)
-        .map(l => l.trim())
-        .filter(l => l && !/^(sayfa\s*\d+|test\s*\d+|ogm\s*materyal)/i.test(l));
-
-      const parsed = [];
-      let cur = null;
-      let seenOptions = false;
-
-      for (const l of lines) {
-        const ansMatch = l.match(/^(?:cevap|yanıt|doğru\s*cevap)\s*[:\-]?\s*([A-E])/i);
-        if (ansMatch && cur) {
-          cur.ans = LETTERS.indexOf(ansMatch[1].toUpperCase());
-          continue;
-        }
-        const optMatch = l.match(/^([A-E])[\)\.\-:]\s*(.+)/);
-        if (optMatch) {
-          if (!cur) cur = { text: 'Soru', options: ['','','','',''], ans: 0, imageUrl: '' };
-          const idx = LETTERS.indexOf(optMatch[1].toUpperCase());
-          if (idx >= 0) {
-            cur.options[idx] = optMatch[2].trim();
-            seenOptions = true;
-          }
-          continue;
-        }
-        const isNewQuestion = /^\d{1,2}[\)\.]\s+/.test(l);
-        if (isNewQuestion && cur && (seenOptions || cur.text.trim())) {
-          parsed.push(cur);
-          cur = { text: l, options: ['','','','',''], ans: 0, imageUrl: '' };
-          seenOptions = false;
-        } else if (!cur) {
-          cur = { text: l, options: ['','','','',''], ans: 0, imageUrl: '' };
-        } else if (!seenOptions) {
-          cur.text = `${cur.text} ${l}`.trim();
-        } else {
-          const lastOptIdx = [...cur.options].map((v, i) => v ? i : -1).filter(i => i >= 0).pop();
-          if (lastOptIdx !== undefined) cur.options[lastOptIdx] = `${cur.options[lastOptIdx]} ${l}`.trim();
-        }
-      }
-      if (cur && (cur.text.trim() || cur.options.some(Boolean))) parsed.push(cur);
-
-      drafts = parsed.length ? parsed : [{ text: text.slice(0, 400), options: ['','','','',''], ans: 0, imageUrl: '' }];
+      if (!text) return alert('Metin bulunamadı; PDF Sayfalarını Görsele Çevir ile kırpabilirsin.');
+      drafts = parseQuestionText(text);
       renderDrafts();
     }
 
-    function addManualEmptyDraft() {
-      drafts.push({ text: '', options: ['','','','',''], ans: 0, imageUrl: '' });
-      renderDrafts();
-    }
-
-    async function attachDraftMap(i, inputEl) {
-      const file = inputEl.files[0];
-      if (!file) return;
-      try {
-        if (hasCloud()) {
-          drafts[i].imageUrl = await uploadBlobToStorage(file, file.name, 'question-maps');
-        } else {
-          drafts[i].imageUrl = URL.createObjectURL(file);
-        }
-        renderDrafts();
-      } catch (err) {
-        alert('Harita yükleme hatası: ' + err.message);
-      }
-    }
-
-    function removeDraftMap(i) {
-      drafts[i].imageUrl = '';
-      renderDrafts();
-    }
-
-    function removeDraft(i) {
-      drafts.splice(i, 1);
-      renderDrafts();
-    }
+    function addManualEmptyDraft() { drafts.push({ grade: Number(qGrade.value), text: '', options: ['','','','',''], ans: 0, imageUrl: '' }); renderDrafts(); }
 
     function renderDrafts() {
       draftsArea.innerHTML = drafts.map((d, i) => `
         <div class="draft">
-          <div class="row" style="justify-content:space-between">
-            <strong>Taslak ${i + 1}</strong>
-            <button type="button" class="sec" style="padding:6px 10px" onclick="removeDraft(${i})">Sil</button>
-          </div>
+          <div class="row" style="justify-content:space-between"><strong>Taslak ${i + 1} (${d.grade}. Sınıf)</strong><button type="button" class="sec" onclick="drafts.splice(${i},1);renderDrafts()">Sil</button></div>
           <textarea rows="2" onchange="drafts[${i}].text=this.value" placeholder="Soru metni">${d.text}</textarea>
-          <div class="muted">Harita / Görsel (opsiyonel)</div>
-          <input type="file" accept="image/*" onchange="attachDraftMap(${i}, this)">
-          ${d.imageUrl ? `<img src="${d.imageUrl}" class="q-map" alt="Soru haritası"><button type="button" class="sec" style="margin-bottom:10px" onclick="removeDraftMap(${i})">Haritayı Kaldır</button>` : ''}
+          ${d.imageUrl ? `<img src="${d.imageUrl}" class="q-map">` : ''}
           ${LETTERS.map((L, idx) => `<input value="${d.options[idx] || ''}" onchange="drafts[${i}].options[${idx}]=this.value" placeholder="${L} şıkkı">`).join('')}
           <select onchange="drafts[${i}].ans=Number(this.value)">
             ${LETTERS.map((L, idx) => `<option value="${idx}" ${d.ans===idx?'selected':''}>Doğru Cevap: ${L}</option>`).join('')}
           </select>
         </div>
       `).join('');
-
-      bulkPublishArea.innerHTML = drafts.length
-        ? `<button type="button" class="bulk" onclick="publishAllDrafts()">Tüm Taslakları Quiz'e Yayınla (${drafts.length} Soru)</button>`
-        : '';
+      bulkPublishArea.innerHTML = drafts.length ? `<button type="button" class="bulk" onclick="publishAllDrafts()">Tüm Taslakları Yayınla (${drafts.length} Soru)</button>` : '';
     }
 
     async function publishAllDrafts() {
       const valid = drafts.filter(d => d.text && d.text.trim());
-      if (!valid.length) return alert('Yayınlanacak en az bir dolu soru metni olmalı.');
-
-      let cloudOk = 0, cloudFail = 0;
+      if (!valid.length) return alert('Dolu soru metni yok.');
       const qs = load(KEYS.questions, []);
-
+      let cloudOk = 0;
       for (const d of valid) {
-        const cloudImageUrl = d.imageUrl && d.imageUrl.startsWith('http') ? d.imageUrl : null;
         if (hasCloud()) {
           try {
-            await sbReq('questions', 'POST', { text: d.text.trim(), options: d.options, ans: d.ans, image_url: cloudImageUrl });
+            await sbReq('questions', 'POST', { text: d.text.trim(), options: d.options, ans: d.ans, image_url: d.imageUrl?.startsWith('http') ? d.imageUrl : null });
             cloudOk++;
-          } catch (_) {
-            try {
-              await sbReq('questions', 'POST', { text: d.text.trim(), options: d.options, ans: d.ans });
-              cloudOk++;
-            } catch (err) {
-              cloudFail++;
-            }
-          }
+          } catch (_) {}
         }
-        qs.unshift({ text: d.text.trim(), options: d.options, ans: d.ans, imageUrl: d.imageUrl || '' });
+        qs.unshift(d);
       }
-
-      save(KEYS.questions, qs);
-      drafts = [];
-      renderDrafts();
-      alert(
-        hasCloud()
-          ? `${valid.length} soru işlendi. Buluta yazılan: ${cloudOk}, hata veren: ${cloudFail}.`
-          : `${valid.length} soru yerel Quiz'e eklendi.`
-      );
+      save(KEYS.questions, qs); drafts = []; renderDrafts(); renderQuiz();
+      alert(`${valid.length} soru yayınlandı (bulut: ${cloudOk}).`);
     }
 
-    async function getQuizQuestions() {
-      const localQs = load(KEYS.questions, []);
-      if (hasCloud()) {
-        try {
-          const rows = await sbReq('questions', 'GET', null, '?order=id.desc');
-          if (rows.length) {
-            return rows.map(r => {
-              const localMatch = localQs.find(l => l.text === r.text);
-              return {
-                text: r.text,
-                options: r.options,
-                ans: r.ans,
-                imageUrl: r.image_url || localMatch?.imageUrl || ''
-              };
-            });
-          }
-        } catch (err) {
-          return localQs;
-        }
-      }
-      return localQs;
-    }
-
-    async function renderQuiz() {
-      const qs = await getQuizQuestions();
-      if (!qs.length) {
-        quizBox.innerHTML = '<p>Henüz quiz sorusu yok. <button class="sec" onclick="openTab(\'account\')">Bağlantıyı Kontrol Et</button></p>';
-        return;
-      }
+    function renderQuiz() {
+      const qs = load(KEYS.questions, []);
+      if (!qs.length) { quizBox.innerHTML = '<p>Henüz soru yok.</p>'; return; }
       if (qIdx >= qs.length) {
-        const s = load(KEYS.session, null);
-        const student = s?.role === 'student' ? s.name : 'Misafir';
-        const classNo = s?.classNo || '-';
-        const score = `${qScore}/${qs.length}`;
-        if (hasCloud()) {
-          try { await sbReq('results', 'POST', { student, class_no: classNo, score }); } catch (_) {}
-        }
+        const s = currentMember();
         const res = load(KEYS.results, []);
-        res.unshift({ student, classNo, score, date: new Date().toLocaleString('tr-TR') });
+        res.unshift({ student: s?.username || 'Misafir', classNo: s?.classNo || '-', score: `${qScore}/${qs.length}`, date: new Date().toLocaleString('tr-TR') });
         save(KEYS.results, res);
-        quizBox.innerHTML = `<h3>Quiz Bitti!</h3><p>Skorun: <b>${score}</b></p><button onclick="openTab('quiz')">Tekrar Çöz</button>`;
+        quizBox.innerHTML = `<h3>Bitti! Skor: ${qScore}/${qs.length}</h3><button onclick="qIdx=0;qScore=0;qDone=false;renderQuiz()">Tekrar Çöz</button>`;
         return;
       }
       const q = qs[qIdx];
       quizBox.innerHTML = `
-        <div class="muted">Soru ${qIdx + 1}/${qs.length} · Puan: ${qScore}</div>
+        <div class="muted">Soru ${qIdx+1}/${qs.length} · ${q.grade || 9}. Sınıf</div>
         <h3>${q.text}</h3>
-        ${q.imageUrl ? `<img src="${q.imageUrl}" class="q-map" alt="Soru haritası">` : ''}
-        ${LETTERS.map((L, i) => `<button class="opt" id="o-${i}" onclick="pickAns(${i})">${L}) ${q.options[i] || ''}</button>`).join('')}
-        <div id="qFb" style="margin-top:12px"></div>
+        ${q.imageUrl ? `<img src="${q.imageUrl}" class="q-map">` : ''}
+        ${LETTERS.map((L, i) => `<button class="opt" id="o-${i}" onclick="pickQ(${i})">${L}) ${q.options[i] || ''}</button>`).join('')}
+        <div id="qFb" style="margin-top:10px"></div>
       `;
-      window._curQs = qs;
     }
-
-    function pickAns(i) {
-      if (qDone) return;
-      qDone = true;
-      const q = window._curQs[qIdx];
-      const ok = i === q.ans;
-      if (ok) qScore++;
+    function pickQ(i) {
+      if (qDone) return; qDone = true;
+      const q = load(KEYS.questions, [])[qIdx];
+      const ok = i === q.ans; if (ok) qScore++;
       document.getElementById('o-' + q.ans).classList.add('ok');
       if (!ok) document.getElementById('o-' + i).classList.add('err');
-      qFb.innerHTML = `<p><b>${ok ? 'Doğru!' : 'Yanlış!'}</b></p><button onclick="qIdx++;qDone=false;renderQuiz();">${qIdx+1 < window._curQs.length ? 'Sonraki Soru' : 'Bitir ve Kaydet'}</button>`;
+      qFb.innerHTML = `<button onclick="qIdx++;qDone=false;renderQuiz()">${qIdx+1 < load(KEYS.questions, []).length ? 'Sonraki Soru' : 'Bitir'}</button>`;
     }
 
-    async function renderResults() {
-      const s = load(KEYS.session, null);
-      if (s?.role !== 'teacher') {
-        resultsHint.textContent = 'Sonuçlar için Hesap sekmesinden Öğretmen girişi yap.';
-        resultsBody.innerHTML = '';
+    // DENEMELER
+    function createExam() {
+      if (!isTeacher()) return alert('Deneme eklemek için öğretmen girişi yap.');
+      const title = examTitle.value.trim();
+      const qs = parseQuestionText(examBulkText.value.trim());
+      if (!title || !qs.length) return alert('Deneme adı ve en az 1 soru gerekli.');
+      const exams = load(KEYS.exams, []);
+      exams.unshift({ id: Date.now(), title, type: examType.value, duration: Number(examDuration.value) || 25, questions: qs });
+      save(KEYS.exams, exams);
+      examTitle.value = ''; examBulkText.value = '';
+      renderExams();
+    }
+
+    function renderExams() {
+      const exams = load(KEYS.exams, []);
+      examList.innerHTML = exams.map((ex, i) => `
+        <div class="item-box">
+          <strong>${ex.title}</strong> <span class="muted">(${ex.type} · ${ex.duration} dk · ${ex.questions.length} soru)</span><br>
+          <button style="margin-top:8px" onclick="startExam(${i})">Denemeye Başla</button>
+        </div>
+      `).join('') || '<p class="muted">Henüz deneme yok.</p>';
+    }
+
+    function startExam(i) {
+      activeExam = load(KEYS.exams, [])[i];
+      examIdx = 0; examScore = 0; examDone = false;
+      renderExamQuestion();
+    }
+
+    function renderExamQuestion() {
+      if (!activeExam) return;
+      if (examIdx >= activeExam.questions.length) {
+        const s = currentMember();
+        const res = load(KEYS.results, []);
+        res.unshift({ student: s?.username || 'Misafir', classNo: s?.classNo || '-', score: `${activeExam.title}: ${examScore}/${activeExam.questions.length}`, date: new Date().toLocaleString('tr-TR') });
+        save(KEYS.results, res);
+        examRunner.innerHTML = `<div class="item-box"><h3>${activeExam.title} Bitti!</h3><p>Skor: <b>${examScore}/${activeExam.questions.length}</b></p></div>`;
         return;
       }
-      resultsHint.textContent = 'Kayıtlı quiz sonuçları:';
-      let rows = [];
-      if (hasCloud()) {
-        try {
-          const remote = await sbReq('results', 'GET', null, '?order=id.desc');
-          rows = remote.map(r => ({ student: r.student, classNo: r.class_no, score: r.score, date: new Date(r.created_at).toLocaleString('tr-TR') }));
-        } catch (_) { rows = load(KEYS.results, []); }
-      } else {
-        rows = load(KEYS.results, []);
-      }
-      resultsBody.innerHTML = rows.map(r => `<tr><td>${r.student}</td><td>${r.classNo}</td><td>${r.score}</td><td>${r.date}</td></tr>`).join('') || '<tr><td colspan="4">Henüz sonuç yok.</td></tr>';
+      const q = activeExam.questions[examIdx];
+      examRunner.innerHTML = `<div class="item-box"><div class="muted">${activeExam.title} · Soru ${examIdx+1}/${activeExam.questions.length}</div><h3>${q.text}</h3>${LETTERS.map((L, i) => `<button class="opt" id="eo-${i}" onclick="pickExam(${i})">${L}) ${q.options[i] || ''}</button>`).join('')}</div>`;
     }
 
-    async function submitHomework() {
-      const s = load(KEYS.session, null);
-      if (s?.role !== 'student') return alert('Ödev yüklemek için öğrenci girişi yap.');
-      const title = hwTitle.value.trim(), file = hwFile.files[0];
-      if (!title || !file) return alert('Başlık ve dosya seç.');
-
-      try {
-        let fileUrl = '';
-        if (hasCloud()) {
-          fileUrl = await uploadBlobToStorage(file, file.name, s.name);
-          await sbReq('homework', 'POST', {
-            student: s.name,
-            class_no: s.classNo,
-            title,
-            file_name: file.name,
-            data_url: fileUrl
-          });
-        } else {
-          fileUrl = URL.createObjectURL(file);
-        }
-
-        const list = load(KEYS.homework, []);
-        list.unshift({ student: s.name, classNo: s.classNo, title, fileName: file.name, dataUrl: fileUrl, date: new Date().toLocaleString('tr-TR') });
-        save(KEYS.homework, list);
-        hwTitle.value = ''; hwFile.value = '';
-        alert('Ödev buluta yüklendi.');
-        renderHomework();
-      } catch (err) {
-        alert('Yükleme hatası: ' + err.message);
-      }
+    function pickExam(i) {
+      if (examDone) return; examDone = true;
+      const q = activeExam.questions[examIdx];
+      if (i === q.ans) examScore++;
+      document.getElementById('eo-' + q.ans).classList.add('ok');
+      if (i !== q.ans) document.getElementById('eo-' + i).classList.add('err');
+      examRunner.innerHTML += `<button style="margin-top:10px" onclick="examIdx++;examDone=false;renderExamQuestion()">Devam</button>`;
     }
 
-    async function renderHomework() {
-      const s = load(KEYS.session, null);
-      let list = [];
-      if (hasCloud()) {
-        try {
-          const remote = await sbReq('homework', 'GET', null, '?order=id.desc');
-          list = remote.map(r => ({ student: r.student, classNo: r.class_no, title: r.title, fileName: r.file_name, dataUrl: r.data_url, date: new Date(r.created_at).toLocaleString('tr-TR') }));
-        } catch (_) { list = load(KEYS.homework, []); }
-      } else {
-        list = load(KEYS.homework, []);
-      }
-      const visible = s?.role === 'teacher' ? list : list.filter(x => s?.role === 'student' && x.student === s.name);
-      hwList.innerHTML = visible.map(x => `
-        <div class="draft">
-          <strong>${x.title}</strong> <span class="muted">(${x.student} · ${x.classNo} · ${x.date})</span><br>
-          <a href="${x.dataUrl}" target="_blank" rel="noopener">${x.fileName} aç / indir</a>
+    // HARİTALAR (KENDİ GÖRSELİNİ YÜKLE)
+    async function uploadMapImage() {
+      if (!isTeacher()) return alert('Harita yüklemek için öğretmen girişi yap.');
+      const title = mapTitle.value.trim();
+      const file = mapFile.files[0];
+      if (!title || !file) return alert('Başlık ve harita görseli seç.');
+      let url = URL.createObjectURL(file);
+      if (hasCloud()) { try { url = await uploadToStorage(file, file.name, 'maps'); } catch (_) {} }
+      const maps = load(KEYS.maps, []);
+      maps.unshift({ grade: mapGrade.value, title, note: mapNote.value.trim(), url });
+      save(KEYS.maps, maps);
+      mapTitle.value = ''; mapNote.value = ''; mapFile.value = '';
+      renderMaps();
+    }
+
+    function renderMaps() {
+      const maps = load(KEYS.maps, []);
+      mapList.innerHTML = maps.map(m => `
+        <div class="item-box">
+          <strong>${m.title}</strong> <span class="muted">(${m.grade}. Sınıf)</span>
+          ${m.note ? `<p class="muted">${m.note}</p>` : ''}
+          <img src="${m.url}" class="q-map" alt="${m.title}">
         </div>
-      `).join('') || '<p class="muted">Gösterilecek ödev yok.</p>';
+      `).join('') || '<p class="muted">Henüz harita yüklenmemiş.</p>';
+    }
+
+    // VİDEOLAR (KENDİ VİDEONU YÜKLE)
+    async function uploadVideoFile() {
+      if (!isTeacher()) return alert('Video yüklemek için öğretmen girişi yap.');
+      const title = videoTitle.value.trim();
+      const file = videoFile.files[0];
+      if (!title || !file) return alert('Başlık ve video dosyası seç.');
+      let url = URL.createObjectURL(file);
+      if (hasCloud()) { try { url = await uploadToStorage(file, file.name, 'videos'); } catch (_) {} }
+      const videos = load(KEYS.videos, []);
+      videos.unshift({ grade: videoGrade.value, title, url });
+      save(KEYS.videos, videos);
+      videoTitle.value = ''; videoFile.value = '';
+      renderVideos();
+    }
+
+    function renderVideos() {
+      const videos = load(KEYS.videos, []);
+      videoList.innerHTML = videos.map(v => `
+        <div class="item-box">
+          <strong>${v.title}</strong> <span class="muted">(${v.grade}. Sınıf)</span>
+          <video src="${v.url}" controls playsinline></video>
+        </div>
+      `).join('') || '<p class="muted">Henüz video yüklenmemiş.</p>';
+    }
+
+    function renderResults() {
+      if (!isTeacher()) { resultsHint.textContent = 'Sonuçlar öğretmen girişinde görünür.'; resultsBody.innerHTML = ''; return; }
+      resultsHint.textContent = 'Kayıtlı sonuçlar:';
+      const rows = load(KEYS.results, []);
+      resultsBody.innerHTML = rows.map(r => `<tr><td>${r.student}</td><td>${r.classNo}</td><td>${r.score}</td><td>${r.date}</td></tr>`).join('') || '<tr><td colspan="4">Henüz kayıt yok.</td></tr>';
     }
 
     updateHeader();
+    renderHome();
+    renderResults();
   </script>
 </body>
 </html>
