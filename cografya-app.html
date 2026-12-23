@@ -162,7 +162,7 @@
     const KEYS = {
       students: 'akadir_students_v1',
       session: 'akadir_session_v1',
-      questions: 'akadir_questions_v6',
+      questions: 'akadir_questions_v7',
       results: 'akadir_results_v1',
       homework: 'akadir_homework_v1',
       cloud: 'akadir_cloud_v1',
@@ -183,7 +183,7 @@
     }
 
     let drafts = [], pdfPageImages = [], qIdx = 0, qScore = 0, qDone = false;
-    let cropImg = null, cropPageNum = 1, cropStart = null, cropRect = null, isCropping = false;
+    let cropImg = null, cropObjectUrl = '', cropPageNum = 1, cropStart = null, cropRect = null, isCropping = false;
 
     function getCloud() {
       const c = load(KEYS.cloud, null) || {};
@@ -337,19 +337,20 @@
     async function renderPdfPagesToImages() {
       const pdf = await loadPdfDocument();
       if (!pdf) return alert('Önce bir PDF dosyası seç.');
+      pdfPageImages.forEach(pg => pg.objectUrl && URL.revokeObjectURL(pg.objectUrl));
       pdfPageImages = [];
       pdfPagesArea.innerHTML = '<p class="muted">Sayfalar görsele çevriliyor...</p>';
       for (let p = 1; p <= pdf.numPages; p++) {
         const page = await pdf.getPage(p);
-        const viewport = page.getViewport({ scale: 1.5 });
+        const viewport = page.getViewport({ scale: 1.4 });
         const canvas = document.createElement('canvas');
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
         const ctx = canvas.getContext('2d');
         await page.render({ canvasContext: ctx, viewport }).promise;
-        const dataUrl = canvas.toDataURL('image/png');
-        const blob = await (await fetch(dataUrl)).blob();
-        pdfPageImages.push({ pageNum: p, dataUrl, blob });
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const objectUrl = URL.createObjectURL(blob);
+        pdfPageImages.push({ pageNum: p, blob, objectUrl });
       }
       renderPdfPagesGrid();
     }
@@ -361,7 +362,7 @@
         <div class="page-grid">
           ${pdfPageImages.map((pg, idx) => `
             <div class="page-card">
-              <img src="${pg.dataUrl}" alt="Sayfa ${pg.pageNum}">
+              <img src="${pg.objectUrl}" alt="Sayfa ${pg.pageNum}">
               <div class="muted" style="margin:6px 0">Sayfa ${pg.pageNum}</div>
               <div class="row">
                 <button type="button" class="sec" style="flex:1" onclick="openCropModal(${idx})">Bölge Kırp</button>
@@ -375,23 +376,34 @@
 
     function openCropModal(pageIdx) {
       const pg = pdfPageImages[pageIdx];
-      if (!pg) return;
+      if (!pg || !pg.blob) return alert('Önce PDF sayfalarını görsele çevir.');
       cropPageNum = pg.pageNum;
       cropRect = null;
+      cropStart = null;
+      isCropping = false;
+      if (cropObjectUrl) URL.revokeObjectURL(cropObjectUrl);
+      cropObjectUrl = URL.createObjectURL(pg.blob);
+
       const img = new Image();
       img.onload = () => {
         cropImg = img;
-        cropCanvas.width = img.width;
-        cropCanvas.height = img.height;
+        cropCanvas.width = img.width || 800;
+        cropCanvas.height = img.height || 1000;
         drawCropCanvas();
         cropModal.classList.remove('hidden');
       };
-      img.src = pg.dataUrl;
+      img.onerror = () => {
+        alert('Sayfa görseli kırpma penceresine yüklenemedi.');
+        closeCropModal();
+      };
+      img.src = cropObjectUrl;
     }
 
     function closeCropModal() {
       cropModal.classList.add('hidden');
       isCropping = false;
+      cropStart = null;
+      cropRect = null;
     }
 
     function resetCropRect() {
@@ -404,8 +416,8 @@
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
       return {
-        x: ((clientX - rect.left) / rect.width) * cropCanvas.width,
-        y: ((clientY - rect.top) / rect.height) * cropCanvas.height
+        x: ((clientX - rect.left) / (rect.width || 1)) * cropCanvas.width,
+        y: ((clientY - rect.top) / (rect.height || 1)) * cropCanvas.height
       };
     }
 
@@ -425,6 +437,7 @@
     }
 
     cropCanvas.addEventListener('pointerdown', e => {
+      if (!cropImg) return;
       isCropping = true;
       cropStart = getCanvasPoint(e);
       cropRect = { x: cropStart.x, y: cropStart.y, w: 0, h: 0 };
@@ -457,17 +470,16 @@
         cropRect.x, cropRect.y, cropRect.w, cropRect.h,
         0, 0, out.width, out.height
       );
-      const dataUrl = out.toDataURL('image/png');
-      const blob = await (await fetch(dataUrl)).blob();
-
-      let imageUrl = dataUrl;
-      if (hasCloud()) {
+      const blob = await new Promise(resolve => out.toBlob(resolve, 'image/png'));
+      let imageUrl = '';
+      if (hasCloud() && blob) {
         try {
           imageUrl = await uploadBlobToStorage(blob, `kirp_s${cropPageNum}.png`, 'question-maps');
         } catch (err) {
-          alert('Kırpılan görsel buluta yüklenemedi, yerel önizleme eklendi: ' + err.message);
+          alert('Kırpılan görsel buluta yüklenemedi: ' + err.message);
         }
       }
+      if (!imageUrl && blob) imageUrl = URL.createObjectURL(blob);
       drafts.push({
         text: `Sayfa ${cropPageNum} kırpılmış soru`,
         options: ['','','','',''],
@@ -481,7 +493,7 @@
     async function createDraftFromPage(pageIdx) {
       const pg = pdfPageImages[pageIdx];
       if (!pg) return;
-      let imageUrl = pg.dataUrl;
+      let imageUrl = pg.objectUrl;
       if (hasCloud()) {
         try {
           imageUrl = await uploadBlobToStorage(pg.blob, `sayfa_${pg.pageNum}.png`, 'question-maps');
@@ -583,12 +595,7 @@
         if (hasCloud()) {
           drafts[i].imageUrl = await uploadBlobToStorage(file, file.name, 'question-maps');
         } else {
-          drafts[i].imageUrl = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-          });
+          drafts[i].imageUrl = URL.createObjectURL(file);
         }
         renderDrafts();
       } catch (err) {
@@ -767,12 +774,7 @@
             data_url: fileUrl
           });
         } else {
-          fileUrl = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-          });
+          fileUrl = URL.createObjectURL(file);
         }
 
         const list = load(KEYS.homework, []);
