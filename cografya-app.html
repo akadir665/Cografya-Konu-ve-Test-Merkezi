@@ -31,9 +31,12 @@
     .grade-tabs button.active { background:var(--pri); color:#fff; }
     .item-box { border:1px solid #e2e8f0; border-radius:12px; padding:12px; margin-top:10px; background:#f8fafc; }
     .draft { border:1px dashed #94a3b8; border-radius:12px; padding:12px; margin-top:10px; background:#f8fafc; }
-    .q-map { width:100%; max-height:360px; object-fit:contain; border-radius:12px; border:1px solid var(--bd); background:#fff; margin:10px 0; }
-    .pin-wrap { position:relative; display:inline-block; width:100%; }
-    .pin-dot { position:absolute; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#dc2626; border:2px solid #fff; pointer-events:none; }
+    .q-map { width:100%; max-height:380px; object-fit:contain; border-radius:12px; border:1px solid var(--bd); background:#fff; margin:10px 0; display:block; user-select:none; -webkit-user-drag:none; }
+    .pin-wrap { position:relative; width:100%; touch-action:none; user-select:none; }
+    .pin-dot { position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; border-radius:50%; background:#dc2626; color:#fff; border:2px solid #fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:grab; box-shadow:0 2px 6px rgba(0,0,0,.35); touch-action:none; }
+    .pin-dot.dragging { cursor:grabbing; transform:scale(1.15); z-index:10; }
+    .pin-chip { display:inline-flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--bd); border-radius:999px; padding:4px 10px; font-size:12px; margin:4px 4px 0 0; }
+    .pin-chip button { padding:0 5px; font-size:12px; line-height:1.2; border-radius:999px; }
     video { width:100%; max-height:380px; border-radius:12px; background:#000; margin:10px 0; }
     .opt { display:block; width:100%; text-align:left; background:#f8fafc; color:var(--txt); border:1px solid var(--bd); margin-top:8px; }
     .opt.ok { background:#dcfce7; border-color:var(--ok); color:var(--ok); }
@@ -113,7 +116,7 @@
 
     <section id="tab-questions" class="hidden">
       <div class="card" id="questionBuilderCard">
-        <h3>PDF / Metinden 5 Şıklı Soru Hazırla</h3>
+        <h3>PDF / Fotoğraf / Metinden 5 Şıklı Soru Hazırla</h3>
         <div class="row">
           <select id="qGrade" style="max-width:170px">
             <option value="9">9. Sınıf</option>
@@ -122,6 +125,11 @@
             <option value="12">12. Sınıf</option>
           </select>
           <input type="file" id="pdfFile" accept="application/pdf" style="flex:1;min-width:200px">
+        </div>
+        <div class="row">
+          <input type="file" id="questionPhotoFile" accept="image/*" capture="environment" style="flex:1;min-width:220px">
+          <button type="button" class="sec" onclick="openUploadedPhotoInCropper()">Fotoğrafı Kırp & Taslağa Ekle</button>
+          <button type="button" onclick="addPhotoQuestionDraftDirectly()">Fotoğrafı Direkt Soru Yap</button>
         </div>
         <textarea id="pdfTextFallback" rows="4" placeholder="1. Soru metni&#10;A) ... B) ... C) ... D) ... E) ...&#10;Cevap: B&#10;Açıklama: Kısa çözüm notu"></textarea>
         <div class="row">
@@ -191,7 +199,7 @@
       </div>
       <div class="card">
         <h3>Harita Arşivi & Etkileşimli Pin Modu</h3>
-        <p class="muted">Haritaya tıklayarak nokta bırakabilir ve öğrenci tahminini kaydedebilirsin.</p>
+        <p class="muted">Boş alana tıklayarak yeni pin ekle, mevcut pini sürükleyerek taşı, alttaki etiketlerden tek tek sil veya adını değiştir.</p>
         <div id="mapList"></div>
       </div>
     </section>
@@ -307,6 +315,7 @@
     let cropImg = null, cropObjectUrl = '', cropPageNum = 1, cropStart = null, cropRect = null, isCropping = false;
     let activeExam = null, examIdx = 0, examAnswers = [], examTimerId = null, examRemainingSec = 0;
     let cloudContents = load(KEYS.cache, []);
+    let dragPinState = null;
 
     const isTeacher = () => load(KEYS.session, null)?.role === 'teacher';
     const currentMember = () => load(KEYS.session, null);
@@ -494,7 +503,6 @@
       ].map(([k, v]) => `<div class="item-box"><strong>${v}</strong><div class="muted">${k}</div></div>`).join('');
     }
 
-    // ÜYELİK (SHA-256 HASH)
     async function registerMember() {
       const username = regUsername.value.trim(), classNo = regClass.value.trim() || 'Genel', pass = regPassword.value;
       if (!username || !pass) return alert('Kullanıcı adı ve şifre gerekli.');
@@ -539,7 +547,6 @@
     }
     function loadCloudInputs() { const c = getCloud(); sbUrl.value = c.url; sbKey.value = c.key; }
 
-    // KONULAR
     function setTopicGrade(g) { topicGrade = g; renderGradeTabs('topicGradeTabs', topicGrade, 'setTopicGrade'); renderTopics(); }
     async function uploadTopicPdf() {
       if (!isTeacher()) return alert('Öğretmen girişi yap.');
@@ -564,7 +571,6 @@
       `).join('') || `<p class="muted">${topicGrade}. sınıf için henüz PDF yok.</p>`;
     }
 
-    // SORULAR + KIRPMA + YANLIŞ DEFTERİ
     function setQuizGrade(g) { quizGrade = g; qIdx = 0; qCorrect = 0; qWrong = 0; qDone = false; renderGradeTabs('quizGradeTabs', quizGrade, 'setQuizGrade', true); renderQuiz(); }
     function toggleWrongMode() { wrongMode = !wrongMode; qIdx = 0; qCorrect = 0; qWrong = 0; qDone = false; renderQuiz(); }
 
@@ -592,6 +598,48 @@
       pdfPagesArea.innerHTML = `<div class="page-grid">${pdfPageImages.map((pg, idx) => `
         <div class="page-card"><img src="${pg.objectUrl}"><div class="muted" style="margin:6px 0">Sayfa ${pg.pageNum}</div><button type="button" class="sec" style="width:100%" onclick="openCropModal(${idx})">Bölge Kırp</button></div>
       `).join('')}</div>`;
+    }
+
+    async function preparePhotoFile(file) {
+      const img = await new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const el = new Image();
+        el.onload = () => { URL.revokeObjectURL(url); resolve(el); };
+        el.onerror = reject;
+        el.src = url;
+      });
+      const maxW = 1600;
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.88));
+      return { blob, fileName: (file.name || 'soru').replace(/\.\w+$/, '') + '.jpg' };
+    }
+
+    async function openUploadedPhotoInCropper() {
+      const file = questionPhotoFile.files[0];
+      if (!file) return alert('Önce fotoğraf seç veya kamera ile çek.');
+      const { blob } = await preparePhotoFile(file);
+      pdfPageImages.forEach(p => p.objectUrl && URL.revokeObjectURL(p.objectUrl));
+      pdfPageImages = [{ pageNum: 'Foto', blob, objectUrl: URL.createObjectURL(blob) }];
+      openCropModal(0);
+    }
+
+    async function addPhotoQuestionDraftDirectly() {
+      const file = questionPhotoFile.files[0];
+      if (!file) return alert('Önce fotoğraf seç veya kamera ile çek.');
+      const { blob, fileName } = await preparePhotoFile(file);
+      let imageUrl = URL.createObjectURL(blob);
+      if (hasCloud()) {
+        try { imageUrl = await uploadToStorage(blob, fileName, 'question-maps'); }
+        catch (e) { return alert('Fotoğraf yüklenemedi: ' + e.message); }
+      }
+      drafts.push({ grade: Number(qGrade.value), text: `Fotoğraftan soru (${fileName})`, options: ['','','','',''], ans: 0, explanation: '', imageUrl });
+      save(KEYS.drafts, drafts);
+      questionPhotoFile.value = '';
+      renderDrafts();
     }
 
     function openCropModal(idx) {
@@ -629,9 +677,9 @@
       if (!cropImg || !cropRect || cropRect.w < 20 || cropRect.h < 20) return alert('Alan seç.');
       const out = document.createElement('canvas'); out.width = Math.round(cropRect.w); out.height = Math.round(cropRect.h);
       out.getContext('2d').drawImage(cropImg, cropRect.x, cropRect.y, cropRect.w, cropRect.h, 0, 0, out.width, out.height);
-      const blob = await new Promise(r => out.toBlob(r, 'image/png'));
+      const blob = await new Promise(r => out.toBlob(r, 'image/jpeg', 0.9));
       let imageUrl = URL.createObjectURL(blob);
-      if (hasCloud()) { try { imageUrl = await uploadToStorage(blob, `kirp_s${cropPageNum}.png`, 'question-maps'); } catch (_) {} }
+      if (hasCloud()) { try { imageUrl = await uploadToStorage(blob, `kirp_${cropPageNum}.jpg`, 'question-maps'); } catch (_) {} }
       drafts.push({ grade: Number(qGrade.value), text: `Sayfa ${cropPageNum} kırpılmış soru`, options: ['','','','',''], ans: 0, explanation: '', imageUrl });
       save(KEYS.drafts, drafts); closeCropModal(); renderDrafts();
     }
@@ -770,7 +818,6 @@
       `;
     }
 
-    // DENEMELER (SÜRELİ + NET)
     async function createExam() {
       if (!isTeacher()) return alert('Öğretmen girişi yap.');
       const title = examTitle.value.trim(), qs = parseQuestionText(examBulkText.value.trim());
@@ -857,7 +904,6 @@
       examRunner.innerHTML = `<div class="item-box"><h3>${activeExam.title} Tamamlandı</h3><p><b>${d} Doğru · ${y} Yanlış · ${b} Boş · ${net} Net</b></p></div>`;
     }
 
-    // HARİTALAR + PİN
     async function uploadMapImage() {
       if (!isTeacher()) return alert('Öğretmen girişi yap.');
       const title = mapTitle.value.trim(), file = mapFile.files[0];
@@ -871,7 +917,7 @@
     function renderMaps() {
       const maps = cloudContents.filter(x => x.kind === 'map');
       const pinsMap = load(KEYS.pins, {});
-      mapList.innerHTML = maps.map((m, idx) => {
+      mapList.innerHTML = maps.map(m => {
         const pins = pinsMap[m.id] || [];
         return `
           <div class="item-box">
@@ -881,29 +927,103 @@
             </div>
             <span class="muted">${m.grade}. Sınıf</span>
             ${m.note ? `<p class="muted">${m.note}</p>` : ''}
-            <div class="pin-wrap" onclick="dropMapPin(event, ${m.id})">
+            <div class="pin-wrap" data-map-id="${m.id}" onpointerdown="onMapWrapPointerDown(event, ${m.id})">
               <img src="${m.url}" class="q-map" alt="${m.title}">
-              ${pins.map(p => `<div class="pin-dot" style="left:${p.x}%;top:${p.y}%" title="${p.label}"></div>`).join('')}
+              ${pins.map((p, idx) => `
+                <div class="pin-dot" data-pin-idx="${idx}" style="left:${p.x}%;top:${p.y}%" title="${p.label}" onpointerdown="onPinPointerDown(event, ${m.id}, ${idx})">${idx + 1}</div>
+              `).join('')}
             </div>
-            <div class="muted">Pinler (${pins.length}): ${pins.map(p => `${p.label} (${p.x}%, ${p.y}%)`).join(' · ') || 'Henüz pin yok'}</div>
+            <div style="margin-top:6px">
+              ${pins.map((p, idx) => `
+                <span class="pin-chip">
+                  <b>${idx + 1}.</b> ${p.label}
+                  <button type="button" class="sec" onclick="renamePin(${m.id}, ${idx})">Ad</button>
+                  <button type="button" class="warn" onclick="deletePin(${m.id}, ${idx})">×</button>
+                </span>
+              `).join('') || '<span class="muted">Henüz pin yok.</span>'}
+            </div>
           </div>
         `;
       }).join('') || '<p class="muted">Henüz harita yok.</p>';
     }
 
-    function dropMapPin(e, mapId) {
+    function onPinPointerDown(e, mapId, pinIdx) {
+      e.stopPropagation();
+      const wrap = e.currentTarget.closest('.pin-wrap');
+      if (!wrap) return;
+      dragPinState = {
+        mapId,
+        pinIdx,
+        wrap,
+        dot: e.currentTarget,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false
+      };
+      e.currentTarget.classList.add('dragging');
+    }
+
+    function onMapWrapPointerDown(e, mapId) {
+      if (dragPinState) return;
       const rect = e.currentTarget.getBoundingClientRect();
-      const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
-      const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+      const x = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+      const y = Math.max(0, Math.min(100, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
       const label = prompt('Bu nokta için tahmini/etiketi yaz (ör. Ergene / Tuz Gölü):');
-      if (!label) return;
+      if (!label || !label.trim()) return;
       const pinsMap = load(KEYS.pins, {});
       pinsMap[mapId] = [...(pinsMap[mapId] || []), { x, y, label: label.trim() }];
       save(KEYS.pins, pinsMap);
       renderMaps();
     }
 
-    // VİDEOLAR
+    window.addEventListener('pointermove', e => {
+      if (!dragPinState) return;
+      const dx = Math.abs(e.clientX - dragPinState.startX);
+      const dy = Math.abs(e.clientY - dragPinState.startY);
+      if (dx > 4 || dy > 4) dragPinState.moved = true;
+      const rect = dragPinState.wrap.getBoundingClientRect();
+      const x = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+      const y = Math.max(0, Math.min(100, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
+      dragPinState.latestX = x;
+      dragPinState.latestY = y;
+      dragPinState.dot.style.left = x + '%';
+      dragPinState.dot.style.top = y + '%';
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!dragPinState) return;
+      const { mapId, pinIdx, latestX, latestY, moved, dot } = dragPinState;
+      dot.classList.remove('dragging');
+      dragPinState = null;
+      if (!moved || latestX === undefined || latestY === undefined) return;
+      const pinsMap = load(KEYS.pins, {});
+      if (pinsMap[mapId]?.[pinIdx]) {
+        pinsMap[mapId][pinIdx].x = latestX;
+        pinsMap[mapId][pinIdx].y = latestY;
+        save(KEYS.pins, pinsMap);
+        renderMaps();
+      }
+    });
+
+    function renamePin(mapId, pinIdx) {
+      const pinsMap = load(KEYS.pins, {});
+      const pin = pinsMap[mapId]?.[pinIdx];
+      if (!pin) return;
+      const next = prompt('Yeni pin etiketi:', pin.label);
+      if (next === null || !next.trim()) return;
+      pin.label = next.trim();
+      save(KEYS.pins, pinsMap);
+      renderMaps();
+    }
+
+    function deletePin(mapId, pinIdx) {
+      const pinsMap = load(KEYS.pins, {});
+      if (!pinsMap[mapId]) return;
+      pinsMap[mapId].splice(pinIdx, 1);
+      save(KEYS.pins, pinsMap);
+      renderMaps();
+    }
+
     async function uploadVideoFile() {
       if (!isTeacher()) return alert('Öğretmen girişi yap.');
       const title = videoTitle.value.trim(), file = videoFile.files[0];
@@ -928,7 +1048,6 @@
       `).join('') || '<p class="muted">Henüz video yok.</p>';
     }
 
-    // SONUÇLAR + CSV
     let lastResultsRows = [];
     async function renderResults() {
       if (!isTeacher()) { resultsHint.textContent = 'Sonuçlar öğretmen girişinde görünür.'; resultsBody.innerHTML = ''; lastResultsRows = []; return; }
