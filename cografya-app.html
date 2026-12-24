@@ -127,7 +127,9 @@
           <input type="file" id="pdfFile" accept="application/pdf" style="flex:1;min-width:200px">
         </div>
         <div class="row">
-          <input type="file" id="questionPhotoFile" accept="image/*" capture="environment" style="flex:1;min-width:220px">
+          <input type="file" id="questionPhotoFile" accept="image/*" style="flex:1;min-width:220px">
+          <input type="file" id="questionCameraFile" accept="image/*" capture="environment" class="hidden">
+          <button type="button" class="sec" onclick="questionCameraFile.click()">Kamera Aç</button>
           <button type="button" class="sec" onclick="openUploadedPhotoInCropper()">Fotoğrafı Kırp & Taslağa Ekle</button>
           <button type="button" onclick="addPhotoQuestionDraftDirectly()">Fotoğrafı Direkt Soru Yap</button>
         </div>
@@ -319,6 +321,19 @@
 
     const isTeacher = () => load(KEYS.session, null)?.role === 'teacher';
     const currentMember = () => load(KEYS.session, null);
+
+    function getSelectedQuestionPhoto() {
+      return questionPhotoFile.files[0] || questionCameraFile.files[0] || null;
+    }
+
+    function clearQuestionPhotoInputs() {
+      questionPhotoFile.value = '';
+      questionCameraFile.value = '';
+    }
+
+    questionCameraFile.addEventListener('change', () => {
+      if (questionCameraFile.files[0]) openUploadedPhotoInCropper();
+    });
 
     async function hashPass(pass) {
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pass));
@@ -619,7 +634,7 @@
     }
 
     async function openUploadedPhotoInCropper() {
-      const file = questionPhotoFile.files[0];
+      const file = getSelectedQuestionPhoto();
       if (!file) return alert('Önce fotoğraf seç veya kamera ile çek.');
       const { blob } = await preparePhotoFile(file);
       pdfPageImages.forEach(p => p.objectUrl && URL.revokeObjectURL(p.objectUrl));
@@ -628,7 +643,7 @@
     }
 
     async function addPhotoQuestionDraftDirectly() {
-      const file = questionPhotoFile.files[0];
+      const file = getSelectedQuestionPhoto();
       if (!file) return alert('Önce fotoğraf seç veya kamera ile çek.');
       const { blob, fileName } = await preparePhotoFile(file);
       let imageUrl = URL.createObjectURL(blob);
@@ -638,7 +653,7 @@
       }
       drafts.push({ grade: Number(qGrade.value), text: `Fotoğraftan soru (${fileName})`, options: ['','','','',''], ans: 0, explanation: '', imageUrl });
       save(KEYS.drafts, drafts);
-      questionPhotoFile.value = '';
+      clearQuestionPhotoInputs();
       renderDrafts();
     }
 
@@ -681,7 +696,7 @@
       let imageUrl = URL.createObjectURL(blob);
       if (hasCloud()) { try { imageUrl = await uploadToStorage(blob, `kirp_${cropPageNum}.jpg`, 'question-maps'); } catch (_) {} }
       drafts.push({ grade: Number(qGrade.value), text: `Sayfa ${cropPageNum} kırpılmış soru`, options: ['','','','',''], ans: 0, explanation: '', imageUrl });
-      save(KEYS.drafts, drafts); closeCropModal(); renderDrafts();
+      save(KEYS.drafts, drafts); clearQuestionPhotoInputs(); closeCropModal(); renderDrafts();
     }
 
     function parseQuestionText(raw) {
