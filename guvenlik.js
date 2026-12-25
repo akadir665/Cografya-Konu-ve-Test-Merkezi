@@ -1,4 +1,4 @@
-/* akadir Coğrafya: Birleştirilmiş Güvenlik ve Profesyonel Arayüz Eki (v5 - Tam Ekran Harita Oyunu + 20sn Süre)
+/* akadir Coğrafya: Birleştirilmiş Güvenlik ve Profesyonel Arayüz Eki (v6 - Kompakt Pinler + Yakınlaştırma + Çakışma Önleme)
    index.html içinde </body> etiketinden hemen önce yüklenir. */
 (() => {
   const TK = 'akadir_teacher_token';
@@ -20,32 +20,123 @@
 
   const KITA_LISTELERI = {
     'Dünya Siyasi (Genel)': [
-      { label: 'Türkiye', x: 57.5, y: 40.5 },
-      { label: 'Almanya', x: 51.8, y: 31.5 },
-      { label: 'Fransa', x: 49.5, y: 33.8 },
-      { label: 'İtalya', x: 52.3, y: 36.8 },
-      { label: 'İspanya', x: 47.5, y: 37.8 },
-      { label: 'Birleşik Krallık', x: 48.3, y: 29.8 },
-      { label: 'Yunanistan', x: 54.4, y: 39.2 },
-      { label: 'Rusya', x: 70.0, y: 24.0 },
-      { label: 'Ukrayna', x: 58.2, y: 31.5 },
-      { label: 'Polonya', x: 54.2, y: 30.8 },
-      { label: 'Mısır', x: 56.8, y: 46.8 },
-      { label: 'Fas', x: 46.2, y: 44.5 },
-      { label: 'Nijerya', x: 51.2, y: 55.2 },
-      { label: 'Güney Afrika', x: 55.2, y: 74.5 },
-      { label: 'Suudi Arabistan', x: 61.5, y: 48.5 },
-      { label: 'İran', x: 64.5, y: 43.8 },
-      { label: 'Hindistan', x: 70.8, y: 51.2 },
-      { label: 'Çin', x: 78.5, y: 43.5 },
-      { label: 'Japonya', x: 87.2, y: 41.2 },
-      { label: 'Endonezya', x: 81.2, y: 61.5 },
-      { label: 'ABD', x: 18.5, y: 39.5 },
-      { label: 'Kanada', x: 18.0, y: 25.5 },
-      { label: 'Meksika', x: 16.5, y: 48.5 },
-      { label: 'Brezilya', x: 31.5, y: 64.0 },
-      { label: 'Arjantin', x: 27.5, y: 78.5 },
-      { label: 'Avustralya', x: 85.5, y: 75.5 }
+      { label: "Grönland (Dan.)", x: 38.5, y: 14.5 },
+      { label: "Kanada", x: 20.5, y: 24.5 },
+      { label: "Alaska (ABD)", x: 9.8, y: 21.5 },
+      { label: "ABD", x: 20.2, y: 35.8 },
+      { label: "Meksika", x: 18.8, y: 46.8 },
+      { label: "Küba", x: 26.8, y: 49.5 },
+      { label: "Guatemala", x: 23.0, y: 51.8 },
+      { label: "Honduras", x: 24.6, y: 52.3 },
+      { label: "Nikaragua", x: 25.0, y: 53.5 },
+      { label: "Kosta Rika", x: 25.3, y: 54.8 },
+      { label: "Panama", x: 26.4, y: 55.8 },
+      { label: "Kolombiya", x: 27.6, y: 59.5 },
+      { label: "Venezuela", x: 30.8, y: 58.5 },
+      { label: "Guyana", x: 33.0, y: 59.2 },
+      { label: "Surinam", x: 34.0, y: 59.8 },
+      { label: "Ekvador", x: 26.2, y: 62.2 },
+      { label: "Peru", x: 27.8, y: 66.2 },
+      { label: "Brezilya", x: 35.5, y: 65.5 },
+      { label: "Bolivya", x: 31.4, y: 68.5 },
+      { label: "Paraguay", x: 33.2, y: 71.2 },
+      { label: "Şili", x: 29.8, y: 75.5 },
+      { label: "Arjantin", x: 31.8, y: 76.5 },
+      { label: "Uruguay", x: 34.4, y: 77.2 },
+      { label: "İzlanda", x: 45.2, y: 21.8 },
+      { label: "Norveç", x: 51.2, y: 22.8 },
+      { label: "İsveç", x: 53.5, y: 23.8 },
+      { label: "Finlandiya", x: 57.2, y: 22.5 },
+      { label: "İrlanda", x: 46.5, y: 29.5 },
+      { label: "Birleşik Krallık", x: 48.2, y: 29.8 },
+      { label: "Portekiz", x: 46.3, y: 36.8 },
+      { label: "İspanya", x: 47.6, y: 36.5 },
+      { label: "Fransa", x: 49.6, y: 33.5 },
+      { label: "Belçika", x: 50.1, y: 31.2 },
+      { label: "Hollanda", x: 50.5, y: 30.2 },
+      { label: "Almanya", x: 51.8, y: 31.2 },
+      { label: "Danimarka", x: 51.6, y: 28.2 },
+      { label: "İsviçre", x: 51.1, y: 33.6 },
+      { label: "İtalya", x: 52.3, y: 35.8 },
+      { label: "Avusturya", x: 52.7, y: 33.2 },
+      { label: "Çekya", x: 53.0, y: 31.8 },
+      { label: "Polonya", x: 54.3, y: 30.4 },
+      { label: "Ukrayna", x: 57.8, y: 31.8 },
+      { label: "Belarus", x: 57.4, y: 29.2 },
+      { label: "Romanya", x: 56.2, y: 34.2 },
+      { label: "Bulgaristan", x: 56.3, y: 36.0 },
+      { label: "Yunanistan", x: 55.4, y: 37.8 },
+      { label: "Fas", x: 47.2, y: 41.8 },
+      { label: "Cezayir", x: 50.2, y: 43.2 },
+      { label: "Tunus", x: 51.8, y: 40.5 },
+      { label: "Libya", x: 53.6, y: 43.8 },
+      { label: "Mısır", x: 56.9, y: 44.5 },
+      { label: "Moritanya", x: 47.4, y: 48.2 },
+      { label: "Mali", x: 49.8, y: 49.8 },
+      { label: "Nijer", x: 52.5, y: 49.8 },
+      { label: "Çad", x: 55.2, y: 50.5 },
+      { label: "Sudan", x: 57.4, y: 50.8 },
+      { label: "Eritre", x: 59.6, y: 50.8 },
+      { label: "Etiyopya", x: 60.2, y: 54.5 },
+      { label: "Somali", x: 62.6, y: 56.8 },
+      { label: "Senegal", x: 46.4, y: 51.8 },
+      { label: "Gine", x: 47.3, y: 53.8 },
+      { label: "Fildişi Sahili", x: 48.5, y: 55.5 },
+      { label: "Gana", x: 49.8, y: 55.5 },
+      { label: "Nijerya", x: 52.2, y: 54.8 },
+      { label: "Kamerun", x: 53.8, y: 56.2 },
+      { label: "Orta Afrika Cum.", x: 55.6, y: 56.5 },
+      { label: "Kongo Cum.", x: 54.4, y: 60.2 },
+      { label: "Kongo DC", x: 56.4, y: 61.5 },
+      { label: "Kenya", x: 59.8, y: 59.5 },
+      { label: "Tanzanya", x: 59.4, y: 64.2 },
+      { label: "Angola", x: 55.2, y: 67.2 },
+      { label: "Zambiya", x: 57.6, y: 68.8 },
+      { label: "Mozambik", x: 60.2, y: 70.5 },
+      { label: "Zimbabve", x: 58.4, y: 71.8 },
+      { label: "Namibya", x: 55.4, y: 73.8 },
+      { label: "Botsvana", x: 57.4, y: 74.5 },
+      { label: "Güney Afrika", x: 56.8, y: 78.5 },
+      { label: "Madagaskar", x: 62.8, y: 72.5 },
+      { label: "Türkiye", x: 58.4, y: 38.2 },
+      { label: "Rusya Federasyonu", x: 73.5, y: 24.5 },
+      { label: "Gürcistan", x: 60.8, y: 36.8 },
+      { label: "Azerbaycan", x: 62.0, y: 37.5 },
+      { label: "Ermenistan", x: 61.3, y: 37.8 },
+      { label: "Suriye", x: 59.8, y: 40.5 },
+      { label: "Irak", x: 61.2, y: 41.2 },
+      { label: "İran", x: 63.6, y: 42.2 },
+      { label: "Suudi Arabistan", x: 61.4, y: 46.8 },
+      { label: "Yemen", x: 62.8, y: 51.5 },
+      { label: "Umman", x: 64.8, y: 49.5 },
+      { label: "BAE", x: 64.4, y: 47.8 },
+      { label: "Kazakistan", x: 67.2, y: 32.5 },
+      { label: "Özbekistan", x: 66.2, y: 36.2 },
+      { label: "Türkmenistan", x: 65.2, y: 37.8 },
+      { label: "Kırgızistan", x: 68.8, y: 36.5 },
+      { label: "Tacikistan", x: 68.2, y: 38.2 },
+      { label: "Afganistan", x: 66.8, y: 40.8 },
+      { label: "Pakistan", x: 68.4, y: 44.2 },
+      { label: "Hindistan", x: 71.4, y: 48.2 },
+      { label: "Nepal", x: 72.8, y: 45.2 },
+      { label: "Bangladeş", x: 74.4, y: 47.8 },
+      { label: "Sri Lanka", x: 72.2, y: 54.5 },
+      { label: "Moğolistan", x: 76.2, y: 32.5 },
+      { label: "Çin", x: 76.8, y: 41.5 },
+      { label: "Kuzey Kore", x: 82.8, y: 38.2 },
+      { label: "Güney Kore", x: 83.2, y: 40.2 },
+      { label: "Japonya", x: 86.2, y: 39.8 },
+      { label: "Myanmar", x: 76.8, y: 49.5 },
+      { label: "Tayland", x: 78.2, y: 52.8 },
+      { label: "Laos", x: 78.8, y: 50.5 },
+      { label: "Kamboçya", x: 79.2, y: 54.2 },
+      { label: "Vietnam", x: 80.2, y: 52.5 },
+      { label: "Malezya", x: 78.8, y: 58.8 },
+      { label: "Endonezya", x: 81.8, y: 62.5 },
+      { label: "Filipinler", x: 83.8, y: 54.5 },
+      { label: "Papua Yeni Gine", x: 88.2, y: 63.5 },
+      { label: "Avustralya", x: 86.8, y: 73.5 },
+      { label: "Yeni Zelanda", x: 93.8, y: 82.5 }
     ],
     'Avrupa': [
       { label: 'Türkiye', x: 76.5, y: 80.5 },
@@ -240,9 +331,19 @@
     .badge.warn{background:#fef3c7;color:#b45309}
     .badge.err{background:#fee2e2;color:#b91c1c}
     .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-    .marker-btn{position:absolute;transform:translate(-50%,-50%);min-width:30px;height:30px;padding:0 7px;border-radius:999px;border:2px solid #fff;background:#0f766e;color:#fff;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(15,23,42,.35);cursor:pointer;z-index:4}
+    .marker-btn{position:absolute;transform:translate(-50%,-50%) scale(var(--pin-scale,1));min-width:20px;height:20px;padding:0 4px;border-radius:999px;border:1.5px solid #fff;background:#0f766e;color:#fff;font-weight:700;font-size:10px;line-height:1;box-shadow:0 1px 4px rgba(15,23,42,.35);cursor:pointer;z-index:4;transition:transform .15s ease}
+    .marker-btn:hover,.marker-btn:focus-visible{transform:translate(-50%,-50%) scale(1.35);z-index:8}
     .marker-btn.done{background:#15803d}
     .marker-btn.wrong{background:#dc2626}
+    .map-stage.compact-pins .marker-btn{min-width:16px;height:16px;padding:0 3px;font-size:9px;border-width:1px;opacity:.88}
+    .map-stage.hide-pins .marker-btn:not(.active-target):not(.done):not(.wrong){opacity:0;pointer-events:none}
+    .map-stage.is-fs .marker-btn{--pin-scale:1.15}
+    .pin-canvas{position:relative;transform-origin:center center;transition:transform .15s ease;width:100%}
+    .map-stage.is-fs .pin-canvas{width:auto;max-width:100%}
+    .map-controls{position:absolute;top:10px;right:10px;z-index:9;display:flex;gap:6px;flex-wrap:wrap}
+    .map-ctrl-btn{background:rgba(15,23,42,.82);color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer}
+    .map-ctrl-btn:hover{background:rgba(15,23,42,.95)}
+    .pin-tooltip{position:fixed;z-index:10000;background:#0f172a;color:#fff;padding:4px 8px;border-radius:6px;font-size:12px;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.3);white-space:nowrap}
     .choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
     .choice-btn{background:#fff;color:#0f172a;border:1.5px solid #0f766e;padding:10px;border-radius:10px;font-weight:600;cursor:pointer}
     .choice-btn:hover{background:#f0fdfa}
@@ -888,12 +989,20 @@
         </div>
         <p class="muted" id="pinDurum" style="margin:6px 0 0"></p>
       </div>
-      <div class="map-stage" id="oyunSahne">
-        <button class="map-fs-btn hidden" id="oyunFsBtn" type="button">⛶ Tam Ekran</button>
+      <div class="map-stage compact-pins" id="oyunSahne">
+        <div class="map-controls hidden" id="oyunKontroller">
+          <button class="map-ctrl-btn" id="oyunZoomOut" type="button" title="Uzaklaştır">−</button>
+          <button class="map-ctrl-btn" id="oyunZoomReset" type="button" title="Sıfırla">%100</button>
+          <button class="map-ctrl-btn" id="oyunZoomIn" type="button" title="Yakınlaştır">+</button>
+          <button class="map-ctrl-btn" id="oyunPinGizleBtn" type="button">Pinleri Gizle</button>
+          <button class="map-ctrl-btn" id="oyunFsBtn" type="button">⛶ Tam Ekran</button>
+        </div>
         <h3 id="oyunSoru" style="margin-bottom:8px"></h3>
         <div class="pin-wrap hidden" id="oyunAlan">
-          <img class="q-map" id="oyunResim" style="max-height:none">
-          <div id="oyunKatman"></div>
+          <div class="pin-canvas" id="oyunTuval">
+            <img class="q-map" id="oyunResim" style="max-height:none">
+            <div id="oyunKatman"></div>
+          </div>
         </div>
         <div id="oyunSecenekler" class="choice-grid hidden"></div>
       </div>
@@ -918,21 +1027,62 @@
     return liste;
   };
 
+  function dagitPinler(liste) {
+    const minDist = 2.6;
+    const pts = liste.map((p, idx) => ({ ...p, idx, rx: Number(p.x), ry: Number(p.y) }));
+    for (let iter = 0; iter < 6; iter++) {
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const dx = pts[j].rx - pts[i].rx;
+          const dy = pts[j].ry - pts[i].ry;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          if (dist < minDist) {
+            const push = (minDist - dist) * 0.35;
+            const ux = dx / dist, uy = dy / dist;
+            pts[i].rx = Math.max(1, Math.min(99, pts[i].rx - ux * push));
+            pts[i].ry = Math.max(1, Math.min(99, pts[i].ry - uy * push));
+            pts[j].rx = Math.max(1, Math.min(99, pts[j].rx + ux * push));
+            pts[j].ry = Math.max(1, Math.min(99, pts[j].ry + uy * push));
+          }
+        }
+      }
+    }
+    return pts;
+  }
+
+  let pinTooltip = null;
+  function gosterTooltip(ev, text) {
+    if (!pinTooltip) {
+      pinTooltip = document.createElement('div');
+      pinTooltip.className = 'pin-tooltip';
+      document.body.appendChild(pinTooltip);
+    }
+    pinTooltip.textContent = text;
+    pinTooltip.style.left = `${ev.clientX + 12}px`;
+    pinTooltip.style.top = `${ev.clientY - 28}px`;
+  }
+  function gizleTooltip() {
+    if (pinTooltip) { pinTooltip.remove(); pinTooltip = null; }
+  }
+
   function cizKurulumPinleri() {
     const katman = el('oyunKatman');
     katman.innerHTML = '';
     if (!state.mapSetupId || !isTeacher()) return;
-    const liste = pinler(state.mapSetupId);
+    const liste = dagitPinler(pinler(state.mapSetupId));
     liste.forEach((p, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'marker-btn';
-      btn.style.left = `${p.x}%`;
-      btn.style.top = `${p.y}%`;
+      btn.style.left = `${p.rx}%`;
+      btn.style.top = `${p.ry}%`;
       btn.textContent = idx + 1;
-      btn.title = `${idx + 1}: ${p.label} (kaldırmak için tıkla)`;
+      btn.onmouseenter = (ev) => gosterTooltip(ev, `${idx + 1}: ${p.label} (silmek için tıkla)`);
+      btn.onmousemove = (ev) => gosterTooltip(ev, `${idx + 1}: ${p.label} (silmek için tıkla)`);
+      btn.onmouseleave = gizleTooltip;
       btn.onclick = (ev) => {
         ev.stopPropagation();
+        gizleTooltip();
         const yeni = pinler(state.mapSetupId).filter((_, i) => i !== idx);
         kaydetYerelPin(state.mapSetupId, yeni);
         el('pinDurum').textContent = `${yeni.length} nokta kaldı.`;
@@ -965,7 +1115,11 @@
     if (isTeacher() && maps.length) {
       state.mapSetupId = Number(sec.value) || maps[0].id;
       const m = maps.find(x => x.id === state.mapSetupId) || maps[0];
+      el('oyunResim').src = m.url;
+      el('oyunAlan').classList.remove('hidden');
+      el('oyunKontroller').classList.remove('hidden');
       el('pinDurum').textContent = `Seçili harita: ${m.title} (${pinler(m.id).length} nokta)`;
+      cizKurulumPinleri();
     }
   };
 
@@ -1092,6 +1246,20 @@
     }
   }
 
+  let oyunZoom = 1;
+  function uygulaZoom() {
+    const tuvalPin = el('oyunTuval');
+    if (tuvalPin) tuvalPin.style.transform = `scale(${oyunZoom})`;
+    if (el('oyunZoomReset')) el('oyunZoomReset').textContent = `%${Math.round(oyunZoom * 100)}`;
+  }
+  el('oyunZoomIn').onclick = () => { oyunZoom = Math.min(2.6, +(oyunZoom + 0.25).toFixed(2)); uygulaZoom(); };
+  el('oyunZoomOut').onclick = () => { oyunZoom = Math.max(1, +(oyunZoom - 0.25).toFixed(2)); uygulaZoom(); };
+  el('oyunZoomReset').onclick = () => { oyunZoom = 1; uygulaZoom(); };
+  el('oyunPinGizleBtn').onclick = () => {
+    const sahne = el('oyunSahne');
+    const hiddenPins = sahne.classList.toggle('hide-pins');
+    el('oyunPinGizleBtn').textContent = hiddenPins ? 'Pinleri Göster' : 'Pinleri Gizle';
+  };
   el('oyunFsBtn').onclick = toggleHaritaTamEkran;
   document.addEventListener('fullscreenchange', () => {
     const sahne = el('oyunSahne');
@@ -1136,14 +1304,18 @@
     baslatOyunTimer(g.sureSn || SURE_VARSAYILAN);
     if (g.mod === 'pickCountry') {
       el('oyunSoru').textContent = `${hedef.no}. numaralı ülke hangisi? (Puan: ${g.puan} · Seri: ${g.seri})`;
-      g.tum.forEach(item => {
+      const dagitilmis = dagitPinler(g.tum);
+      dagitilmis.forEach(item => {
+        const isTarget = item.no === hedef.no;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'marker-btn' + (g.cozulen[item.no] === 'ok' ? ' done' : g.cozulen[item.no] === 'err' ? ' wrong' : '');
-        btn.style.left = `${item.x}%`;
-        btn.style.top = `${item.y}%`;
+        btn.className = 'marker-btn'
+          + (isTarget ? ' active-target' : '')
+          + (g.cozulen[item.no] === 'ok' ? ' done' : g.cozulen[item.no] === 'err' ? ' wrong' : '');
+        btn.style.left = `${item.rx}%`;
+        btn.style.top = `${item.ry}%`;
         btn.textContent = item.no;
-        btn.disabled = item.no !== hedef.no || g.bekle;
+        btn.disabled = !isTarget || g.bekle;
         katman.appendChild(btn);
       });
 
@@ -1214,6 +1386,7 @@
     el('oyunOzet').classList.add('hidden');
     el('oyunResim').src = m.url;
     el('oyunAlan').classList.remove('hidden');
+    el('oyunKontroller').classList.remove('hidden');
     el('oyunFsBtn').classList.remove('hidden');
     oyunSoruCiz();
   };
