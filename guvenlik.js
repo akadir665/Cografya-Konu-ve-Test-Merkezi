@@ -1,4 +1,4 @@
-/* akadir Coğrafya: Birleştirilmiş Güvenlik ve Profesyonel Arayüz Eki (v2)
+/* akadir Coğrafya: Birleştirilmiş Güvenlik ve Profesyonel Arayüz Eki (v3 - Ülke/Bölge Harita Oyunu)
    index.html içinde </body> etiketinden hemen önce yüklenir. */
 (() => {
   const TK = 'akadir_teacher_token';
@@ -7,17 +7,25 @@
   const esc = (v) => String(v ?? '').replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”');
   const el = (id) => document.getElementById(id);
 
-  // Bulut ayarlarını sabitle, eski yerel öğretmen kaydını temizle
   getCloud = () => ({ url: DEFAULT_CLOUD.url, key: DEFAULT_CLOUD.key });
   loadCloudInputs = () => {};
   localStorage.removeItem('akadir_teacher_v1');
 
-  // Merkezi durum (seçili test vb.)
   const state = {
     selectedTest: '',
     resultFilter: '',
-    game: null
+    game: null,
+    mapSetupId: null
   };
+
+  const ULKELER = [
+    'Türkiye', 'Almanya', 'Fransa', 'İtalya', 'İspanya', 'Birleşik Krallık', 'Yunanistan', 'Rusya',
+    'Ukrayna', 'Polonya', 'Norveç', 'İsveç', 'Finlandiya', 'Hollanda', 'Belçika', 'İsviçre',
+    'Avusturya', 'Romanya', 'Bulgaristan', 'Mısır', 'Fas', 'Cezayir', 'Tunus', 'Nijerya',
+    'Güney Afrika', 'Kenya', 'Etiyopya', 'Suudi Arabistan', 'İran', 'Irak', 'Suriye', 'Hindistan',
+    'Çin', 'Japonya', 'Güney Kore', 'Endonezya', 'Kazakistan', 'ABD', 'Kanada', 'Meksika',
+    'Brezilya', 'Arjantin', 'Şili', 'Peru', 'Kolombiya', 'Avustralya', 'Yeni Zelanda'
+  ];
 
   function cikis() {
     localStorage.removeItem(TK);
@@ -51,10 +59,8 @@
     return h;
   }
 
-  // Tek ve merkezi sbReq sarmalayıcısı (tüm özel kurallar burada toplanmıştır)
   sbReq = async function (table, method = 'GET', body = null, query = '') {
     const c = getCloud();
-    // Anonim öğrenci cevap analizi kaydı
     if (table === 'cevaplar' && method === 'POST') {
       return fetch(`${c.url}/rest/v1/cevaplar`, {
         method: 'POST',
@@ -62,7 +68,6 @@
         body: JSON.stringify(body)
       });
     }
-    // Test çözüm sonucuna seçili test adını otomatik ekle
     if (table === 'results' && method === 'POST' && state.selectedTest && body?.score && /^\d+D \//.test(body.score)) {
       body = { ...body, score: `${state.selectedTest.slice(0, 60)}: ${body.score}` };
     }
@@ -80,7 +85,6 @@
     return method === 'DELETE' ? null : res.json().catch(() => []);
   };
 
-  // Depolama yükleme (boyut sınırı kontrolüyle)
   uploadToStorage = async function (blob, fileName, folder) {
     const MAX_MB = folder === 'videos' ? 100 : 20;
     if (blob.size > MAX_MB * 1024 * 1024) {
@@ -119,6 +123,14 @@
     .badge.warn{background:#fef3c7;color:#b45309}
     .badge.err{background:#fee2e2;color:#b91c1c}
     .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+    .marker-btn{position:absolute;transform:translate(-50%,-50%);min-width:30px;height:30px;padding:0 7px;border-radius:999px;border:2px solid #fff;background:#0f766e;color:#fff;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(15,23,42,.35);cursor:pointer;z-index:4}
+    .marker-btn.done{background:#15803d}
+    .marker-btn.wrong{background:#dc2626}
+    .choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+    .choice-btn{background:#fff;color:#0f172a;border:1.5px solid #0f766e;padding:10px;border-radius:10px;font-weight:600;cursor:pointer}
+    .choice-btn:hover{background:#f0fdfa}
+    .choice-btn.ok{background:#dcfce7;border-color:#15803d;color:#14532d}
+    .choice-btn.err{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
     @media print {
       header,.top-nav,nav.bot-nav,#aktarKart,#fotoKart,.no-print,button{display:none!important}
       body{background:#fff;padding:0}
@@ -232,7 +244,7 @@
       <div class="stat-box"><strong>${bestMap}</strong><span>Harita Rekoru</span></div>`;
   }
 
-  /* ===== Sonuçlar Tablosu: Arama, Özet, Yazdırma, Tek Tek / Toplu Silme ===== */
+  /* ===== Sonuçlar Tablosu ===== */
   const sonucBaslik = resultsBody?.closest('table')?.querySelector('thead tr');
   if (sonucBaslik && !el('sonucSilTh')) {
     sonucBaslik.insertAdjacentHTML('beforeend', '<th id="sonucSilTh" class="no-print">İşlem</th>');
@@ -519,7 +531,7 @@
     btn.disabled = false;
   };
 
-  /* ===== Fotoğraftan Toplu Soru Ekle (Otomatik + Elle Kutu) ===== */
+  /* ===== Fotoğraftan Toplu Soru Ekle ===== */
   el('questionBuilderCard').insertAdjacentHTML('beforebegin', `
     <div class="card" id="fotoKart">
       <h3>Fotoğraftan Toplu Soru Ekle</h3>
@@ -701,7 +713,6 @@
     if (q && q.imageUrl) examRunner.querySelector('h3').insertAdjacentHTML('afterend', `<img class="q-map" src="${q.imageUrl}">`);
   };
 
-  /* ===== Şık Ayrıştırma Kontrolü ===== */
   const eskiParse = parseQuestionText;
   parseQuestionText = (raw) => {
     const metin = raw.replace(/[ \t]+(?=[A-E]\)\s)/g, '\n');
@@ -713,26 +724,50 @@
     return sorular;
   };
 
-  /* ===== Harita Pin Bulut Senkronu & Gelişmiş Harita Oyunu ===== */
+  /* ===== Harita Pin Bulut Senkronu & Ülke/Bölge Harita Oyunu ===== */
   el('tab-maps').insertAdjacentHTML('afterbegin', `
     <div class="card">
       <div class="row" style="justify-content:space-between">
-        <h3 style="margin:0">🎯 Harita Oyunu</h3>
+        <h3 style="margin:0">🎯 Dilsiz Harita Ülke Oyunu</h3>
         <span class="badge" id="oyunSkorBadge">Rekor: ${readLS('akadir_map_best_v1') || 0}</span>
       </div>
       <div class="row" style="margin-top:8px">
         <select id="oyunSec" style="flex:1;margin:0"></select>
+        <select id="oyunMod" style="max-width:210px;margin:0">
+          <option value="pickCountry">Numaraya tıkla → Ülke seç</option>
+          <option value="pickMap">Ülke adı ver → Haritada bul</option>
+        </select>
         <button id="oyunBasla">Oyna</button>
+      </div>
+      <div class="card hidden" id="ogretmenPinKur" style="margin-top:10px;background:#f8fafc">
+        <h4 style="margin:0 0 6px">Öğretmen: Haritada Ülke Noktaları İşaretle</h4>
+        <p class="muted" style="margin:0 0 8px">Haritaya tıkla, ülke seç (veya yaz) ve kaydet. Öğrenciler numaralı noktaları görür.</p>
+        <div class="row">
+          <select id="pinUlkeSec" style="flex:1;margin:0">
+            <option value="">Hazır ülke seç...</option>
+            ${ULKELER.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('')}
+          </select>
+          <input id="pinUlkeOzel" placeholder="Veya bölge/ülke yaz" style="flex:1;margin:0">
+          <button class="sec" id="pinTemizleBtn" type="button">Noktaları Sil</button>
+          <button id="pinKaydetBtn" type="button">Buluta Kaydet</button>
+        </div>
+        <p class="muted" id="pinDurum" style="margin:6px 0 0"></p>
       </div>
       <h3 id="oyunSoru" style="margin-bottom:8px"></h3>
       <div class="pin-wrap hidden" id="oyunAlan">
         <img class="q-map" id="oyunResim" style="max-height:none">
-        <div class="pin-dot hidden" id="oyunPin">✓</div>
+        <div id="oyunKatman"></div>
       </div>
+      <div id="oyunSecenekler" class="choice-grid hidden"></div>
       <div id="oyunOzet" class="hidden item-box" style="margin-top:10px"></div>
     </div>`);
 
   const pinler = (id) => (readLS(KEYS.pins) || {})[id] || [];
+  const kaydetYerelPin = (id, liste) => {
+    const pins = readLS(KEYS.pins) || {};
+    pins[id] = liste;
+    writeLS(KEYS.pins, pins);
+  };
 
   const eskiSync = syncContents, eskiMaps = renderMaps;
   syncContents = async (kind) => {
@@ -745,6 +780,30 @@
     return liste;
   };
 
+  function cizKurulumPinleri() {
+    const katman = el('oyunKatman');
+    katman.innerHTML = '';
+    if (!state.mapSetupId || !isTeacher()) return;
+    const liste = pinler(state.mapSetupId);
+    liste.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'marker-btn';
+      btn.style.left = `${p.x}%`;
+      btn.style.top = `${p.y}%`;
+      btn.textContent = idx + 1;
+      btn.title = `${idx + 1}: ${p.label} (kaldırmak için tıkla)`;
+      btn.onclick = (ev) => {
+        ev.stopPropagation();
+        const yeni = pinler(state.mapSetupId).filter((_, i) => i !== idx);
+        kaydetYerelPin(state.mapSetupId, yeni);
+        el('pinDurum').textContent = `${yeni.length} nokta kaldı.`;
+        cizKurulumPinleri();
+      };
+      katman.appendChild(btn);
+    });
+  }
+
   renderMaps = () => {
     eskiMaps();
     if (isTeacher()) {
@@ -756,58 +815,204 @@
         sbReq('contents', 'PATCH', { payload }, `?id=eq.${id}`).catch(() => alert('Pin kaydedilemedi.'));
       });
     }
-    const uygun = cloudContents.filter(m => m.kind === 'map' && pinler(m.id).length);
-    el('oyunSec').innerHTML = uygun.map(m => `<option value="${Number(m.id)}">${esc(m.title)} (${pinler(m.id).length} nokta)</option>`).join('') || '<option>Oyun için haritaya pin ekleyin</option>';
+    const maps = cloudContents.filter(m => m.kind === 'map');
+    const sec = el('oyunSec');
+    sec.innerHTML = maps.map(m => {
+      const n = pinler(m.id).length;
+      return `<option value="${Number(m.id)}">${esc(m.title)} (${n} nokta)</option>`;
+    }).join('') || '<option>Önce Haritalar bölümünden dilsiz harita yükle</option>';
+
+    el('ogretmenPinKur').classList.toggle('hidden', !isTeacher() || !maps.length);
     mapList.closest('.card').classList.toggle('hidden', !isTeacher());
+    if (isTeacher() && maps.length) {
+      state.mapSetupId = Number(sec.value) || maps[0].id;
+      const m = maps.find(x => x.id === state.mapSetupId) || maps[0];
+      el('pinDurum').textContent = `Seçili harita: ${m.title} (${pinler(m.id).length} nokta)`;
+    }
   };
 
-  function guncelleOyunSorusu() {
-    el('oyunPin').classList.add('hidden');
+  el('oyunSec').onchange = () => {
+    state.mapSetupId = Number(el('oyunSec').value) || null;
+    const m = cloudContents.find(x => x.id === state.mapSetupId);
+    if (m && isTeacher()) {
+      el('oyunResim').src = m.url;
+      el('oyunAlan').classList.remove('hidden');
+      el('oyunSecenekler').classList.add('hidden');
+      el('oyunOzet').classList.add('hidden');
+      el('pinDurum').textContent = `Seçili harita: ${m.title} (${pinler(m.id).length} nokta)`;
+      cizKurulumPinleri();
+    }
+  };
+
+  el('pinTemizleBtn').onclick = () => {
+    if (!state.mapSetupId || !confirm('Bu haritadaki tüm ülke noktaları silinsin mi?')) return;
+    kaydetYerelPin(state.mapSetupId, []);
+    cizKurulumPinleri();
+    el('pinDurum').textContent = 'Tüm noktalar temizlendi. Kaydetmeyi unutma.';
+  };
+
+  el('pinKaydetBtn').onclick = async () => {
+    if (!state.mapSetupId) return;
+    const m = cloudContents.find(x => x.id === state.mapSetupId);
+    if (!m) return;
+    const liste = pinler(m.id);
+    m.pins = liste;
+    const { id, kind, grade, title, created_at, ...payload } = m;
+    try {
+      await sbReq('contents', 'PATCH', { payload }, `?id=eq.${id}`);
+      el('pinDurum').textContent = `Buluta kaydedildi (${liste.length} nokta).`;
+    } catch (e) {
+      alert('Kaydedilemedi: ' + e.message);
+    }
+  };
+
+  function oyunSoruCiz() {
     const g = state.game;
-    if (g.i < g.p.length) {
-      el('oyunSoru').textContent = `${g.p[g.i].label} nerede? (Puan: ${g.puan} · Seri: ${g.seri})`;
-    } else {
-      const best = Math.max(readLS('akadir_map_best_v1') || 0, g.puan);
+    const katman = el('oyunKatman');
+    const secGrid = el('oyunSecenekler');
+    katman.innerHTML = '';
+    secGrid.innerHTML = '';
+
+    if (g.i >= g.p.length) {
+      const finalSkor = Math.round(g.puan * 10) / 10;
+      const best = Math.max(readLS('akadir_map_best_v1') || 0, finalSkor);
       writeLS('akadir_map_best_v1', best);
       el('oyunSkorBadge').textContent = `Rekor: ${best}`;
-      el('oyunSoru').textContent = `Bitti! ${g.p.length} sorudan ${g.puan} puan.`;
+      el('oyunSoru').textContent = `Bitti! ${g.p.length} sorudan ${finalSkor} puan.`;
+      secGrid.classList.add('hidden');
       el('oyunOzet').classList.remove('hidden');
       el('oyunOzet').innerHTML = g.yanlislar.length
-        ? `<b>Tekrar çalışılacak yerler:</b><br>${g.yanlislar.map(esc).join(' · ')}`
-        : '<b>Harika! Hiç hata yapmadın. 🎉</b>';
+        ? `<b>Tekrar çalışılacak ülkeler:</b><br>${g.yanlislar.map(esc).join(' · ')}`
+        : '<b>Harika! Tüm ülkeleri doğru bildin. 🎉</b>';
+      if (!isTeacher() && currentMember()) {
+        const mem = currentMember();
+        sbReq('results', 'POST', {
+          student: mem.username,
+          class_no: mem.classNo,
+          score: `Harita Oyunu (${g.haritaAdi}): ${finalSkor}/${g.p.length}`
+        }).catch(() => {});
+      }
+      return;
+    }
+
+    const hedef = g.p[g.i];
+    if (g.mod === 'pickCountry') {
+      el('oyunSoru').textContent = `${hedef.no}. numaralı ülke hangisi? (Puan: ${g.puan} · Seri: ${g.seri})`;
+      g.tum.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'marker-btn' + (g.cozulen[item.no] === 'ok' ? ' done' : g.cozulen[item.no] === 'err' ? ' wrong' : '');
+        btn.style.left = `${item.x}%`;
+        btn.style.top = `${item.y}%`;
+        btn.textContent = item.no;
+        btn.disabled = item.no !== hedef.no || g.bekle;
+        katman.appendChild(btn);
+      });
+
+      const havuz = [...new Set([...g.tum.map(x => x.label), ...ULKELER.filter(u => u !== hedef.label)])];
+      const siklar = [hedef.label];
+      while (siklar.length < Math.min(4, havuz.length)) {
+        const aday = havuz[Math.floor(Math.random() * havuz.length)];
+        if (!siklar.includes(aday)) siklar.push(aday);
+      }
+      siklar.sort(() => Math.random() - 0.5);
+      secGrid.classList.remove('hidden');
+      siklar.forEach(ad => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'choice-btn';
+        b.textContent = ad;
+        b.onclick = () => {
+          if (g.bekle) return;
+          g.bekle = true;
+          if (ad === hedef.label) {
+            g.puan += 1; g.seri += 1; g.cozulen[hedef.no] = 'ok';
+            b.classList.add('ok');
+            el('oyunSoru').textContent = `Doğru! 🎯 ${hedef.label} (+1 puan)`;
+          } else {
+            g.seri = 0; g.cozulen[hedef.no] = 'err'; g.yanlislar.push(hedef.label);
+            b.classList.add('err');
+            el('oyunSoru').textContent = `Yanlış! Doğrusu: ${hedef.label}`;
+          }
+          cizKurulumPinleri();
+          setTimeout(() => {
+            katman.innerHTML = '';
+            g.tum.forEach(item => {
+              const mBtn = document.createElement('button');
+              mBtn.type = 'button';
+              mBtn.className = 'marker-btn' + (g.cozulen[item.no] === 'ok' ? ' done' : g.cozulen[item.no] === 'err' ? ' wrong' : '');
+              mBtn.style.left = `${item.x}%`; mBtn.style.top = `${item.y}%`; mBtn.textContent = item.no;
+              katman.appendChild(mBtn);
+            });
+            g.i++; g.bekle = false; oyunSoruCiz();
+          }, 1250);
+        };
+        secGrid.appendChild(b);
+      });
+    } else {
+      secGrid.classList.add('hidden');
+      el('oyunSoru').textContent = `${hedef.label} nerede? Haritada tıkla. (Puan: ${g.puan} · Seri: ${g.seri})`;
     }
   }
 
   el('oyunBasla').onclick = () => {
     const m = cloudContents.find(x => x.id === Number(el('oyunSec').value));
     if (!m) return;
-    state.game = { p: [...pinler(m.id)].sort(() => Math.random() - 0.5), i: 0, puan: 0, seri: 0, yanlislar: [], bekle: false };
+    const rawPins = pinler(m.id);
+    if (!rawPins.length) return alert('Bu haritada işaretli ülke noktası yok. Öğretmen girişiyle noktaları ekle.');
+    const tum = rawPins.map((p, idx) => ({ ...p, no: idx + 1 }));
+    state.game = {
+      haritaAdi: m.title,
+      mod: el('oyunMod').value,
+      tum,
+      p: [...tum].sort(() => Math.random() - 0.5),
+      cozulen: {},
+      i: 0, puan: 0, seri: 0, yanlislar: [], bekle: false
+    };
     el('oyunOzet').classList.add('hidden');
     el('oyunResim').src = m.url;
     el('oyunAlan').classList.remove('hidden');
-    guncelleOyunSorusu();
+    oyunSoruCiz();
   };
 
   el('oyunResim').onclick = (e) => {
     const g = state.game;
-    if (!g || g.bekle || g.i >= g.p.length) return;
-    const r = e.target.getBoundingClientRect(), h = g.p[g.i];
+    const r = e.target.getBoundingClientRect();
+    const xPct = Math.round(((e.clientX - r.left) / r.width) * 1000) / 10;
+    const yPct = Math.round(((e.clientY - r.top) / r.height) * 1000) / 10;
+
+    // Öğretmen kurulum modundaysa (oyun aktif değilse) ülke noktası ekle
+    if (isTeacher() && state.mapSetupId && (!g || g.i >= g.p.length)) {
+      const etiket = (el('pinUlkeOzel').value.trim() || el('pinUlkeSec').value.trim());
+      if (!etiket) return alert('Önce listeden bir ülke seç veya kutuya ülke/bölge adı yaz.');
+      const liste = [...pinler(state.mapSetupId), { x: xPct, y: yPct, label: esc(etiket) }];
+      kaydetYerelPin(state.mapSetupId, liste);
+      el('pinUlkeOzel').value = '';
+      el('pinDurum').textContent = `${liste.length}. nokta eklendi: ${etiket}. Buluta Kaydet'e basmayı unutma.`;
+      cizKurulumPinleri();
+      return;
+    }
+
+    if (!g || g.mod !== 'pickMap' || g.bekle || g.i >= g.p.length) return;
+    const h = g.p[g.i];
     const uzak = Math.hypot((e.clientX - r.left) - h.x / 100 * r.width, (e.clientY - r.top) - h.y / 100 * r.height) / r.width;
     if (uzak < 0.055) {
       g.puan += 1; g.seri += 1;
-      el('oyunSoru').textContent = `Tam İsabet! 🎯 (+1 puan · Seri: ${g.seri})`;
+      el('oyunSoru').textContent = `Tam İsabet! 🎯 ${h.label} (+1 puan)`;
     } else if (uzak < 0.095) {
       g.puan += 0.5; g.seri += 1;
-      el('oyunSoru').textContent = 'Çok Yakın! 👍 (+0.5 puan)';
+      el('oyunSoru').textContent = `Çok Yakın! 👍 ${h.label} (+0.5 puan)`;
     } else {
-      g.seri = 0;
-      g.yanlislar.push(h.label);
-      el('oyunSoru').textContent = 'Yanlış. Doğru yer işaretlendi.';
+      g.seri = 0; g.yanlislar.push(h.label);
+      el('oyunSoru').textContent = `Yanlış. ${h.label} işaretlendi.`;
     }
-    Object.assign(el('oyunPin').style, { left: h.x + '%', top: h.y + '%', background: '#15803d' });
-    el('oyunPin').classList.remove('hidden');
+    const dot = document.createElement('div');
+    dot.className = 'pin-dot';
+    dot.style.left = `${h.x}%`; dot.style.top = `${h.y}%`; dot.style.background = '#15803d';
+    dot.textContent = '✓';
+    el('oyunKatman').appendChild(dot);
     g.bekle = true;
-    setTimeout(() => { g.i++; g.bekle = false; guncelleOyunSorusu(); }, 1400);
+    setTimeout(() => { g.i++; g.bekle = false; oyunSoruCiz(); }, 1350);
   };
 
   /* ===== Merkezi Header & Sekme Güncelleme ===== */
