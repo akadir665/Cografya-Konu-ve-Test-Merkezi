@@ -1,4 +1,4 @@
-/* akadir Coğrafya: Birleştirilmiş Güvenlik ve Profesyonel Arayüz Eki (v8 - Yeni Sekmede Yanıp Sönen Ülke Oyunu)
+/* akadir Coğrafya: Birleştirilmiş Güvenlik ve Profesyonel Arayüz Eki (v9 - Özel Ülke Listesi Desteği)
    index.html içinde </body> etiketinden hemen önce yüklenir. */
 (() => {
   const TK = 'akadir_teacher_token';
@@ -1086,6 +1086,10 @@
         const params = new URLSearchParams(location.search);
         const reg = params.get("region");
         const sec = Number(params.get("time"));
+        const customRaw = params.get("custom") || "";
+        window.__CUSTOM_COUNTRIES__ = customRaw
+          ? customRaw.split(",").map(s => decodeURIComponent(s).trim()).filter(Boolean)
+          : [];
         if (reg && [...els.region.options].some(o => o.value === reg)) els.region.value = reg;
         if (sec >= 5 && sec <= 120) els.timeInput.value = sec;
         startGame();
@@ -1151,17 +1155,45 @@
       els.choices.querySelectorAll("button").forEach(b=>{if(b.textContent===correct)b.classList.add("ok");});
       markAndNext(id,false,\`Süre doldu! Doğrusu: \${correct}\`);
     }
+    const normName = s => String(s || "").toLocaleLowerCase("tr").replace(/[İI]/g,"i").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ü/g,"u").replace(/ö/g,"o").replace(/ç/g,"c").replace(/[^a-z0-9]/g,"");
     function startGame(){
       if(!features.length)return;
       const region=els.region.value;
-      const ids=features.map(f=>normId(f.id)).filter(id=>COUNTRIES[id]&&(region==="Dünya"||COUNTRIES[id][1]===region));
+      const customList=Array.isArray(window.__CUSTOM_COUNTRIES__)?window.__CUSTOM_COUNTRIES__:[];
+      const customSet=new Set(customList.map(normName).filter(Boolean));
+      const useCustom=customSet.size>0;
+      const allIds=features.map(f=>normId(f.id)).filter(id=>COUNTRIES[id]);
+      let ids=allIds.filter(id=>region==="Dünya"||COUNTRIES[id][1]===region);
+      if(useCustom){
+        const matched=allIds.filter(id=>customSet.has(normName(COUNTRIES[id][0])));
+        if(matched.length) ids=matched;
+      }
       if(!ids.length)return;
       stopTimer();
+      const activeSet=new Set(ids);
       g.selectAll("path.country").classed("target",false).classed("ok",false).classed("err",false)
-        .classed("dim",d=>{const c=COUNTRIES[normId(d.id)];return region!=="Dünya"&&(!c||c[1]!==region);});
+        .classed("dim",d=>{
+          const id=normId(d.id);
+          if(useCustom) return !activeSet.has(id);
+          const c=COUNTRIES[id];
+          return region!=="Dünya"&&(!c||c[1]!==region);
+        });
+      const poolNames=[...new Set(allIds.map(id=>COUNTRIES[id][0]))];
       state={queue:shuffle([...new Set(ids)]),idx:0,score:0,streak:0,wrongs:[],locked:false,timerId:null,
-        perQuestion:Math.max(5,Math.min(120,Number(els.timeInput.value)||20)),pool:[...new Set(ids.map(id=>COUNTRIES[id][0]))]};
-      els.summary.classList.remove("show"); fitRegion(region); renderQuestion();
+        perQuestion:Math.max(5,Math.min(120,Number(els.timeInput.value)||20)),pool:poolNames.length>=4?poolNames:[...new Set(ids.map(id=>COUNTRIES[id][0]))]};
+      els.summary.classList.remove("show");
+      if(useCustom){
+        const tf=features.filter(f=>activeSet.has(normId(f.id)));
+        if(tf.length){
+          const b=path.bounds({type:"FeatureCollection",features:tf});
+          const scale=Math.max(1,Math.min(6.5,.82/Math.max((b[1][0]-b[0][0])/W,(b[1][1]-b[0][1])/H)));
+          const tx=W/2-scale*((b[0][0]+b[1][0])/2), ty=H/2-scale*((b[0][1]+b[1][1])/2);
+          svg.transition().duration(550).call(zoom.transform,d3.zoomIdentity.translate(tx,ty).scale(scale));
+        }
+      } else {
+        fitRegion(region);
+      }
+      renderQuestion();
     }
     els.startBtn.onclick=startGame;
     els.skipBtn.onclick=()=>{if(!state.locked&&state.idx<state.queue.length)timeOut();};
@@ -1174,10 +1206,14 @@
 </body>
 </html>`;
 
-  function haritaOyununuYeniSekmedeAc(region, sureSn) {
+  function haritaOyununuYeniSekmedeAc(region, sureSn, customCountries = []) {
+    const encodedCustom = (customCountries || []).map(x => encodeURIComponent(String(x).trim())).filter(Boolean).join(",");
+    const qs = "region=" + encodeURIComponent(region || "Dünya")
+      + "&time=" + encodeURIComponent(Number(sureSn) || 20)
+      + (encodedCustom ? "&custom=" + encodedCustom : "");
     const htmlWithParams = YANIP_SONEN_OYUN_HTML.replace(
       'const params = new URLSearchParams(location.search);',
-      `const params = new URLSearchParams("region=" + encodeURIComponent(${JSON.stringify(region || 'Dünya')}) + "&time=" + encodeURIComponent(${Number(sureSn) || 20}));`
+      `const params = new URLSearchParams(${JSON.stringify(qs)});`
     );
     const blob = new Blob([htmlWithParams], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -1210,6 +1246,10 @@
         </select>
         <input type="number" id="oyunSureAyar" value="20" min="5" max="120" title="Ülke başı süre (sn)" style="max-width:82px;margin:0">
         <button id="oyunBasla" type="button">↗ Yeni Sekmede Oyna</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="ozelUlkelerInput" placeholder="İsteğe bağlı özel ülke listesi (ör. Türkiye, Almanya, Japonya, Brezilya)" style="flex:1;margin:0">
+        <button id="ozelOyunBasla" class="sec" type="button">🎯 Sadece Yazdığım Ülkelerle Oyna</button>
       </div>
     </div>`);
 
@@ -1250,7 +1290,17 @@
     }
     const sureSn = Math.max(5, Math.min(120, Number(el('oyunSureAyar').value) || 20));
     el('oyunSureAyar').value = sureSn;
-    haritaOyununuYeniSekmedeAc(region, sureSn);
+    haritaOyununuYeniSekmedeAc(region, sureSn, []);
+  };
+
+  el('ozelOyunBasla').onclick = () => {
+    const raw = (el('ozelUlkelerInput')?.value || '').trim();
+    const list = raw.split(/[,;
+]+/).map(s => s.trim()).filter(Boolean);
+    if (!list.length) return alert('Lütfen en az bir ülke adı yazın (ör. Türkiye, Yunanistan, Mısır).');
+    const sureSn = Math.max(5, Math.min(120, Number(el('oyunSureAyar').value) || 20));
+    el('oyunSureAyar').value = sureSn;
+    haritaOyununuYeniSekmedeAc('Dünya', sureSn, list);
   };
 
   /* ===== Merkezi Header & Sekme Güncelleme ===== */
