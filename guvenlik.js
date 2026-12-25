@@ -1,4 +1,4 @@
-/* akadir Coğrafya: Birleştirilmiş Güvenlik ve Profesyonel Arayüz Eki (v6 - Kompakt Pinler + Yakınlaştırma + Çakışma Önleme)
+/* akadir Coğrafya: Birleştirilmiş Güvenlik ve Profesyonel Arayüz Eki (v7 - Çözüldükçe Gizle + Orijinal Koordinat)
    index.html içinde </body> etiketinden hemen önce yüklenir. */
 (() => {
   const TK = 'akadir_teacher_token';
@@ -994,6 +994,7 @@
           <button class="map-ctrl-btn" id="oyunZoomOut" type="button" title="Uzaklaştır">−</button>
           <button class="map-ctrl-btn" id="oyunZoomReset" type="button" title="Sıfırla">%100</button>
           <button class="map-ctrl-btn" id="oyunZoomIn" type="button" title="Yakınlaştır">+</button>
+          <button class="map-ctrl-btn" id="oyunCozulenGizleBtn" type="button">Çözüldükçe Gizle: Açık</button>
           <button class="map-ctrl-btn" id="oyunPinGizleBtn" type="button">Pinleri Gizle</button>
           <button class="map-ctrl-btn" id="oyunFsBtn" type="button">⛶ Tam Ekran</button>
         </div>
@@ -1069,13 +1070,13 @@
     const katman = el('oyunKatman');
     katman.innerHTML = '';
     if (!state.mapSetupId || !isTeacher()) return;
-    const liste = dagitPinler(pinler(state.mapSetupId));
+    const liste = pinler(state.mapSetupId);
     liste.forEach((p, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'marker-btn';
-      btn.style.left = `${p.rx}%`;
-      btn.style.top = `${p.ry}%`;
+      btn.style.left = `${Number(p.x)}%`;
+      btn.style.top = `${Number(p.y)}%`;
       btn.textContent = idx + 1;
       btn.onmouseenter = (ev) => gosterTooltip(ev, `${idx + 1}: ${p.label} (silmek için tıkla)`);
       btn.onmousemove = (ev) => gosterTooltip(ev, `${idx + 1}: ${p.label} (silmek için tıkla)`);
@@ -1255,6 +1256,12 @@
   el('oyunZoomIn').onclick = () => { oyunZoom = Math.min(2.6, +(oyunZoom + 0.25).toFixed(2)); uygulaZoom(); };
   el('oyunZoomOut').onclick = () => { oyunZoom = Math.max(1, +(oyunZoom - 0.25).toFixed(2)); uygulaZoom(); };
   el('oyunZoomReset').onclick = () => { oyunZoom = 1; uygulaZoom(); };
+  el('oyunCozulenGizleBtn').onclick = () => {
+    if (!state.game) return;
+    state.game.hideSolved = !state.game.hideSolved;
+    el('oyunCozulenGizleBtn').textContent = `Çözüldükçe Gizle: ${state.game.hideSolved ? 'Açık' : 'Kapalı'}`;
+    oyunSoruCiz();
+  };
   el('oyunPinGizleBtn').onclick = () => {
     const sahne = el('oyunSahne');
     const hiddenPins = sahne.classList.toggle('hide-pins');
@@ -1304,16 +1311,17 @@
     baslatOyunTimer(g.sureSn || SURE_VARSAYILAN);
     if (g.mod === 'pickCountry') {
       el('oyunSoru').textContent = `${hedef.no}. numaralı ülke hangisi? (Puan: ${g.puan} · Seri: ${g.seri})`;
-      const dagitilmis = dagitPinler(g.tum);
-      dagitilmis.forEach(item => {
+      g.tum.forEach(item => {
+        const durum = g.cozulen[item.no];
         const isTarget = item.no === hedef.no;
+        if (g.hideSolved && durum === 'ok' && !isTarget) return;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'marker-btn'
           + (isTarget ? ' active-target' : '')
-          + (g.cozulen[item.no] === 'ok' ? ' done' : g.cozulen[item.no] === 'err' ? ' wrong' : '');
-        btn.style.left = `${item.rx}%`;
-        btn.style.top = `${item.ry}%`;
+          + (durum === 'ok' ? ' done' : durum === 'err' ? ' wrong' : '');
+        btn.style.left = `${Number(item.x)}%`;
+        btn.style.top = `${Number(item.y)}%`;
         btn.textContent = item.no;
         btn.disabled = !isTarget || g.bekle;
         katman.appendChild(btn);
@@ -1349,10 +1357,12 @@
           setTimeout(() => {
             katman.innerHTML = '';
             g.tum.forEach(item => {
+              const durum = g.cozulen[item.no];
+              if (g.hideSolved && durum === 'ok') return;
               const mBtn = document.createElement('button');
               mBtn.type = 'button';
-              mBtn.className = 'marker-btn' + (g.cozulen[item.no] === 'ok' ? ' done' : g.cozulen[item.no] === 'err' ? ' wrong' : '');
-              mBtn.style.left = `${item.x}%`; mBtn.style.top = `${item.y}%`; mBtn.textContent = item.no;
+              mBtn.className = 'marker-btn' + (durum === 'ok' ? ' done' : durum === 'err' ? ' wrong' : '');
+              mBtn.style.left = `${Number(item.x)}%`; mBtn.style.top = `${Number(item.y)}%`; mBtn.textContent = item.no;
               katman.appendChild(mBtn);
             });
             g.i++; g.bekle = false; oyunSoruCiz();
@@ -1378,6 +1388,7 @@
       haritaAdi: m.title,
       mod: el('oyunMod').value,
       sureSn,
+      hideSolved: true,
       tum,
       p: [...tum].sort(() => Math.random() - 0.5),
       cozulen: {},
@@ -1387,6 +1398,7 @@
     el('oyunResim').src = m.url;
     el('oyunAlan').classList.remove('hidden');
     el('oyunKontroller').classList.remove('hidden');
+    el('oyunCozulenGizleBtn').textContent = 'Çözüldükçe Gizle: Açık';
     el('oyunFsBtn').classList.remove('hidden');
     oyunSoruCiz();
   };
