@@ -1329,6 +1329,7 @@
   openTab('home');
 
   /* ===== Öğrenci Modülleri Paketi (Faz 1 + Faz 2 + Faz 3) ===== */
+  try {
 const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
   const LEADERBOARD_LOCAL_KEY = 'akadir_liderlik_yerel_v1';
 
