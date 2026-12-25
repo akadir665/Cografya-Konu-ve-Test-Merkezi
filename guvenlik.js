@@ -1343,11 +1343,7 @@ const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
   const safeWrite = (k, v) => {
     try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {}
   };
-  const esc = (v) => String(v ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  const escMod = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   const defaultState = () => ({
     masteredCards: [],
@@ -1570,7 +1566,7 @@ const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
       <div class="mod-grid">
         <div class="mod-box">
           <h4 style="margin:0 0 6px">📌 Günün Sorusu</h4>
-          <p style="margin:0 0 8px;font-size:14px">${esc(dq.q)}</p>
+          <p style="margin:0 0 8px;font-size:14px">${escMod(dq.q)}</p>
           <div class="opt-row">
             ${dq.opts.map((o, i) => {
               let cls = 'opt-btn';
@@ -1578,10 +1574,10 @@ const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
                 if (i === dq.ans) cls += ' ok';
                 else if (i === dqAnswered) cls += ' err';
               }
-              return `<button class="${cls}" data-dq="${i}" type="button">${esc(o)}</button>`;
+              return `<button class="${cls}" data-dq="${i}" type="button">${escMod(o)}</button>`;
             }).join('')}
           </div>
-          ${dqAnswered !== undefined ? `<p class="muted" style="margin:8px 0 0">${esc(dq.tip)}</p>` : ''}
+          ${dqAnswered !== undefined ? `<p class="muted" style="margin:8px 0 0">${escMod(dq.tip)}</p>` : ''}
         </div>
 
         <div class="mod-box">
@@ -1591,7 +1587,7 @@ const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
           </div>
           <div class="flash-card" id="flashBox" style="margin-top:8px">
             <span class="badge" style="align-self:flex-start;margin-bottom:6px">${card.grade}. Sınıf</span>
-            <strong style="font-size:17px">${modState.flashFlipped ? esc(card.def) : esc(card.term)}</strong>
+            <strong style="font-size:17px">${modState.flashFlipped ? escMod(card.def) : escMod(card.term)}</strong>
             <span class="muted" style="margin-top:6px;font-size:12px">Çevirmek için tıkla</span>
           </div>
           <div class="row" style="margin-top:8px">
@@ -1606,10 +1602,10 @@ const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
         <div class="mod-box">
           <h4 style="margin:0 0 6px">📊 Kavram Karşılaştırma Tabloları</h4>
           ${COMPARISON_TABLES.map(t => `
-            <strong style="font-size:13px;display:block;margin-top:8px">${esc(t.title)}</strong>
+            <strong style="font-size:13px;display:block;margin-top:8px">${escMod(t.title)}</strong>
             <table class="cmp-table">
-              <thead><tr>${t.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
-              <tbody>${t.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+              <thead><tr>${t.headers.map(h => `<th>${escMod(h)}</th>`).join('')}</tr></thead>
+              <tbody>${t.rows.map(r => `<tr>${r.map(c => `<td>${escMod(c)}</td>`).join('')}</tr>`).join('')}</tbody>
             </table>
           `).join('')}
         </div>
@@ -1627,7 +1623,7 @@ const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
               const st = modState.checklist[key] || {};
               return `
                 <div class="unit-item">
-                  <span>${esc(u)}</span>
+                  <span>${escMod(u)}</span>
                   <span>
                     <label><input type="checkbox" data-chk="${key}:read" ${st.read ? 'checked' : ''}> Okundu</label>
                     <label style="margin-left:6px"><input type="checkbox" data-chk="${key}:quiz" ${st.quiz ? 'checked' : ''}> Test</label>
@@ -1716,16 +1712,16 @@ const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
           <h4 style="margin:0 0 6px">🌦️ İklim Grafiği Oyunu (${modState.climateScore}/${modState.climateTotal})</h4>
           <canvas id="climateCanvas" width="360" height="150" style="width:100%;border-radius:8px;border:1px solid #cbd5e1"></canvas>
           <div class="opt-row">
-            ${cItem.opts.map((o, i) => `<button class="opt-btn" data-clim="${i}" type="button">${esc(o)}</button>`).join('')}
+            ${cItem.opts.map((o, i) => `<button class="opt-btn" data-clim="${i}" type="button">${escMod(o)}</button>`).join('')}
           </div>
         </div>
 
         <div class="mod-box">
           <h4 style="margin:0 0 6px">⛰️ İzohips Pratiği (${modState.isoScore}/${modState.isoTotal})</h4>
-          <p class="muted" style="margin:0 0 6px;font-size:12px">${esc(iItem.desc)}</p>
+          <p class="muted" style="margin:0 0 6px;font-size:12px">${escMod(iItem.desc)}</p>
           <canvas id="isoCanvas" width="360" height="150" style="width:100%;border-radius:8px;border:1px solid #cbd5e1"></canvas>
           <div class="opt-row">
-            ${iItem.opts.map((o, i) => `<button class="opt-btn" data-iso="${i}" type="button">${esc(o)}</button>`).join('')}
+            ${iItem.opts.map((o, i) => `<button class="opt-btn" data-iso="${i}" type="button">${escMod(o)}</button>`).join('')}
           </div>
         </div>
       </div>
@@ -1742,15 +1738,15 @@ const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
             <option value="kapi" ${modState.trCategory === 'kapi' ? 'selected' : ''}>Sınır Kapıları</option>
           </select>
         </div>
-        <p style="margin:8px 0"><strong>Hedef:</strong> ${esc(modState.trTarget?.label || '')} · <span class="badge">Puan: ${modState.trScore}</span> <span class="badge">Seri: ${modState.trStreak}</span></p>
+        <p style="margin:8px 0"><strong>Hedef:</strong> ${escMod(modState.trTarget?.label || '')} · <span class="badge">Puan: ${modState.trScore}</span> <span class="badge">Seri: ${modState.trStreak}</span></p>
         <div class="tr-map">
           ${trList.map((t, idx) => `
             <button class="tr-pin ${modState.trTarget?.id === t.id ? 'pulse' : ''}"
-              data-tr="${t.id}" title="${esc(t.label)}"
+              data-tr="${t.id}" title="${escMod(t.label)}"
               style="left:${t.x}%;top:${t.y}%" type="button">${idx + 1}</button>
           `).join('')}
         </div>
-        ${modState.trFeedback ? `<p class="muted" style="margin:8px 0 0">${esc(modState.trFeedback)}</p>` : ''}
+        ${modState.trFeedback ? `<p class="muted" style="margin:8px 0 0">${escMod(modState.trFeedback)}</p>` : ''}
       </div>`;
   }
 
@@ -1785,9 +1781,9 @@ const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
       ? modState.leaderRows.map((r, i) => `
           <tr>
             <td><strong>#${i + 1}</strong></td>
-            <td>${esc(r.student)}</td>
-            <td>${esc(r.classNo)}</td>
-            <td><span class="badge ok">${esc(r.label || (r.score + ' puan'))}</span></td>
+            <td>${escMod(r.student)}</td>
+            <td>${escMod(r.classNo)}</td>
+            <td><span class="badge ok">${escMod(r.label || (r.score + ' puan'))}</span></td>
           </tr>`).join('')
       : '<tr><td colspan="4" class="muted">Henüz puan kaydı yok.</td></tr>';
 
@@ -1798,7 +1794,7 @@ const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
           <button class="sec" id="refreshLeaderBtn" type="button">Yenile</button>
         </div>
         <p class="muted" style="margin:6px 0 10px">
-          ${member ? `Aktif kullanıcı: <strong>${esc(member.username)}</strong>` : 'Puanını kaydetmek için önce öğrenci girişi yap.'}
+          ${member ? `Aktif kullanıcı: <strong>${escMod(member.username)}</strong>` : 'Puanını kaydetmek için önce öğrenci girişi yap.'}
         </p>
         <div class="row" style="margin-bottom:10px">
           <button id="submitScoreBtn" type="button">Puanımı Tabloya Gönder</button>
@@ -1830,7 +1826,7 @@ const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
     }
   }
 
-  document.getElementById('akadirModulesCard').addEventListener('click', async (e) => {
+  document.getElementById('akadirModulesCard')?.addEventListener('click', async (e) => {
     const tabBtn = e.target.closest('.mod-tab');
     if (tabBtn) {
       modState.activePhaseTab = tabBtn.dataset.phase;
@@ -1947,7 +1943,7 @@ const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
     }
   });
 
-  document.getElementById('akadirModulesCard').addEventListener('change', async (e) => {
+  document.getElementById('akadirModulesCard')?.addEventListener('change', async (e) => {
     if (e.target.id === 'onlyUnmastered') {
       modState.flashOnlyUnmastered = e.target.checked;
       modState.flashIdx = 0;
