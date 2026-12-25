@@ -149,3 +149,167 @@
   if (isTeacher() && !oku(TK)) localStorage.removeItem(KEYS.session);
   updateHeader();
 })();
+
+/* ===== PDF'ten otomatik soru aktarma (sorular resim olarak kesilir) ===== */
+(() => {
+  document.head.insertAdjacentHTML('beforeend', '<style>#quizBox .q-map,#examRunner .q-map,#aktarListe .q-map{max-height:none}</style>');
+  document.getElementById('questionBuilderCard').insertAdjacentHTML('beforebegin', `
+    <div class="card" id="aktarKart">
+      <h3>PDF'ten Otomatik Soru Aktar</h3>
+      <select id="aktarSinif"><option value="9">9. Sınıf</option><option value="10">10. Sınıf</option><option value="11">11. Sınıf</option><option value="12">12. Sınıf</option></select>
+      <select id="aktarTur"><option value="question">Sorular bölümüne ekle</option><option value="exam">Süreli deneme yap</option></select>
+      <input id="aktarAd" placeholder="Test adı">
+      <input type="number" id="aktarSure" value="25" min="1" placeholder="Deneme süresi (dk)">
+      <input type="file" id="aktarPdf" accept="application/pdf">
+      <p class="muted" id="aktarDurum"></p>
+      <div id="aktarListe"></div>
+      <button class="bulk hidden" id="aktarYayinla">Yayınla</button>
+    </div>`);
+  const el = (id) => document.getElementById(id);
+  const HARF = ['A','B','C','D','E'];
+  let sorular = [];
+
+  const eskiHeader = updateHeader;
+  updateHeader = () => { eskiHeader(); el('aktarKart').classList.toggle('hidden', !isTeacher()); };
+
+  const eskiDeneme = renderExamQuestion;
+  renderExamQuestion = () => {
+    eskiDeneme();
+    const q = activeExam && activeExam.questions[examIdx];
+    if (q && q.imageUrl) examRunner.querySelector('h3').insertAdjacentHTML('afterend', `<img class="q-map" src="${q.imageUrl}">`);
+  };
+
+  /* İlk ve son dolu satırı bulur */
+  function dolu(cv, ust, alt) {
+    const w = cv.width, h = alt - ust;
+    if (h < 1) return null;
+    const d = cv.getContext('2d').getImageData(0, ust, w, h).data;
+    let a = -1, b = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x += 2) {
+        const i = (y * w + x) * 4;
+        if (d[i] + d[i+1] + d[i+2] < 700) { if (a < 0) a = y; b = y; break; }
+      }
+    }
+    return a < 0 ? null : [ust + a, ust + b + 1];
+  }
+
+  async function oku(file) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const seritler = [], isaretler = [];
+    let metin = '', toplam = 0, bitis = null;
+    for (let p = 1; p <= pdf.numPages; p++) {
+      el('aktarDurum').textContent = `Sayfa ${p}/${pdf.numPages} okunuyor...`;
+      const sayfa = await pdf.getPage(p);
+      const vp = sayfa.getViewport({ scale: 1.8 });
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      await sayfa.render({ canvasContext: ctx, viewport: vp }).promise;
+      /* alttaki %8 adres/sayfa numarası alanı sayılmaz */
+      const sinir = dolu(cv, 0, Math.floor(cv.height * 0.92));
+      if (!sinir) continue;
+      const satirlar = {};
+      (await sayfa.getTextContent()).items.forEach(it => {
+        const [x, y] = vp.convertToViewportPoint(it.transform[4], it.transform[5]);
+        if (y > cv.height * 0.92) return;
+        const k = Math.round(y / 4);
+        (satirlar[k] = satirlar[k] || []).push({ x, y, s: it.str, h: (it.height || 10) * 1.8 });
+      });
+      Object.values(satirlar).sort((a, b) => a[0].y - b[0].y).forEach(parca => {
+        parca.sort((a, b) => a.x - b.x);
+        const s = parca.map(i => i.s).join('').trim();
+        const { y, h, x } = parca[0];
+        metin += ' ' + s;
+        const m = s.match(/^Soru\s*(\d{1,3})\s*[:.)]?/i) || (x < cv.width * 0.16 && s.match(/^(\d{1,3})\s*[.)](?!\d)/));
+        const konum = (py) => toplam + Math.max(0, py - sinir[0]);
+        if (bitis === null && /^(CEVAPLAR|CEVAP ANAHTARI)/i.test(s)) bitis = konum(y - h * 1.3);
+        else if (bitis === null && m && Number(m[1]) === isaretler.length + 1) {
+          const etiket = /^Soru/i.test(s);
+          isaretler.push({ no: Number(m[1]), ust: konum(y - h * 1.3), bas: konum(etiket ? y + h * 0.5 : y - h * 1.3) });
+        }
+      });
+      seritler.push({ cv, ust: toplam, y0: sinir[0], boy: sinir[1] - sinir[0] });
+      toplam += sinir[1] - sinir[0];
+    }
+    const anahtar = {};
+    const bolum = metin.split(/CEVAPLAR|CEVAP ANAHTARI/i)[1] || '';
+    for (const m of bolum.matchAll(/(\d{1,3})\s*[-–.):]\s*([A-E])(?![a-zçğıöşü])/g)) anahtar[m[1]] = HARF.indexOf(m[2]);
+
+    const sonuc = [];
+    for (let i = 0; i < isaretler.length; i++) {
+      const bas = Math.round(isaretler[i].bas);
+      const son = Math.round(isaretler[i+1] ? isaretler[i+1].ust : (bitis ?? toplam));
+      if (son - bas < 20) continue;
+      const tuval = document.createElement('canvas');
+      tuval.width = seritler[0].cv.width; tuval.height = son - bas;
+      const c = tuval.getContext('2d');
+      c.fillStyle = '#fff'; c.fillRect(0, 0, tuval.width, tuval.height);
+      seritler.forEach(s => {
+        const a = Math.max(bas, s.ust), b = Math.min(son, s.ust + s.boy);
+        if (b > a) c.drawImage(s.cv, 0, s.y0 + a - s.ust, s.cv.width, b - a, 0, a - bas, s.cv.width, b - a);
+      });
+      const k = dolu(tuval, 0, tuval.height);
+      if (!k) continue;
+      const out = document.createElement('canvas');
+      out.width = tuval.width; out.height = k[1] - k[0] + 24;
+      const o = out.getContext('2d');
+      o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height);
+      o.drawImage(tuval, 0, k[0], tuval.width, k[1] - k[0], 0, 12, tuval.width, k[1] - k[0]);
+      const blob = await new Promise(r => out.toBlob(r, 'image/jpeg', 0.92));
+      sonuc.push({ no: isaretler[i].no, blob, url: URL.createObjectURL(blob), ans: anahtar[isaretler[i].no] ?? -1 });
+    }
+    return sonuc;
+  }
+
+  function ciz() {
+    el('aktarListe').innerHTML = sorular.map((q, i) => `
+      <div class="draft"><strong>Soru ${q.no}</strong>
+        <img class="q-map" src="${q.url}">
+        <select data-i="${i}"><option value="-1">Doğru cevabı seçin</option>${HARF.map((h, k) => `<option value="${k}" ${q.ans === k ? 'selected' : ''}>Doğru cevap: ${h}</option>`).join('')}</select>
+        <button class="warn" data-sil="${i}">Bu soruyu çıkar</button>
+      </div>`).join('');
+    el('aktarYayinla').classList.toggle('hidden', !sorular.length);
+    el('aktarYayinla').textContent = `Yayınla (${sorular.length} soru)`;
+  }
+  el('aktarListe').onchange = (e) => { sorular[e.target.dataset.i].ans = Number(e.target.value); };
+  el('aktarListe').onclick = (e) => { if (e.target.dataset.sil !== undefined) { sorular.splice(Number(e.target.dataset.sil), 1); ciz(); } };
+  el('aktarPdf').onchange = async () => {
+    const f = el('aktarPdf').files[0];
+    if (!f) return;
+    try {
+      sorular = await oku(f);
+      el('aktarDurum').textContent = sorular.length ? `${sorular.length} soru bulundu. Her birini kontrol edin.` : 'Soru numarası bulunamadı. Bu PDF için alttaki kırpma aracını kullanın.';
+      if (!el('aktarAd').value) el('aktarAd').value = f.name.replace(/\.pdf$/i, '');
+    } catch (e) { sorular = []; el('aktarDurum').textContent = 'PDF okunamadı: ' + e.message; }
+    ciz();
+  };
+
+  el('aktarYayinla').onclick = async () => {
+    const ad = el('aktarAd').value.trim() || 'Test';
+    if (sorular.some(q => q.ans < 0)) return alert('Cevabı seçilmemiş soru var.');
+    const btn = el('aktarYayinla'), sinif = Number(el('aktarSinif').value), deneme = el('aktarTur').value === 'exam';
+    btn.disabled = true;
+    try {
+      for (const q of sorular) {
+        el('aktarDurum').textContent = `Soru ${q.no} yükleniyor...`;
+        q.yuklu = q.yuklu || await uploadToStorage(q.blob, `soru_${q.no}.jpg`, 'question-maps');
+      }
+      const veri = (q) => ({ text: `${ad} - Soru ${q.no}`, options: ['','','','',''], ans: q.ans, explanation: '', imageUrl: q.yuklu });
+      if (deneme) await addContent('exam', sinif, ad, { type: 'Okul', duration: Number(el('aktarSure').value) || 25, questions: sorular.map(veri) });
+      /* liste yeniden eskiye sıralandığı için sondan başa eklenir */
+      else while (sorular.length) {
+        const q = sorular[sorular.length - 1];
+        await addContent('question', sinif, veri(q).text, veri(q));
+        sorular.pop();
+      }
+      sorular = []; ciz(); el('aktarPdf').value = ''; el('aktarAd').value = '';
+      el('aktarDurum').textContent = 'Yayınlandı.';
+      openTab(deneme ? 'exams' : 'questions');
+    } catch (e) { alert('Yüklenemedi: ' + e.message); ciz(); }
+    btn.disabled = false;
+  };
+  updateHeader();
+})();
