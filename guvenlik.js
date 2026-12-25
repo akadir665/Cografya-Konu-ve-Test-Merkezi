@@ -1327,4 +1327,645 @@
   if (isTeacher() && !readLS(TK)) localStorage.removeItem(KEYS.session);
   updateHeader();
   openTab('home');
+
+  /* ===== Öğrenci Modülleri Paketi (Faz 1 + Faz 2 + Faz 3) ===== */
+const STORAGE_KEY = 'akadir_ogrenci_modulleri_v1';
+  const LEADERBOARD_LOCAL_KEY = 'akadir_liderlik_yerel_v1';
+
+  const safeRead = (k, fallback) => {
+    try {
+      const v = JSON.parse(localStorage.getItem(k));
+      return v ?? fallback;
+    } catch (_) {
+      return fallback;
+    }
+  };
+  const safeWrite = (k, v) => {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {}
+  };
+  const esc = (v) => String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  const defaultState = () => ({
+    masteredCards: [],
+    checklist: {},
+    dailyAnswered: {},
+    leaderboardLocal: []
+  });
+
+  const modState = {
+    ...defaultState(),
+    ...safeRead(STORAGE_KEY, {}),
+    activePhaseTab: 'faz1',
+    climateIdx: 0,
+    climateScore: 0,
+    climateTotal: 0,
+    isoIdx: 0,
+    isoScore: 0,
+    isoTotal: 0,
+    trCategory: 'all',
+    trScore: 0,
+    trStreak: 0,
+    trTarget: null,
+    trFeedback: '',
+    flashIdx: 0,
+    flashFlipped: false,
+    flashOnlyUnmastered: false,
+    gradeFilter: '9',
+    leaderRows: []
+  };
+
+  const persistState = () => {
+    safeWrite(STORAGE_KEY, {
+      masteredCards: modState.masteredCards,
+      checklist: modState.checklist,
+      dailyAnswered: modState.dailyAnswered
+    });
+  };
+
+  /* ===== FAZ 1 VERİLERİ ===== */
+  const FLASHCARDS = [
+    { id: 'f1', grade: '9', term: 'Litosfer', def: 'Yer kabuğu ve üst mantonun katı bölümünü oluşturan taşküre.' },
+    { id: 'f2', grade: '9', term: 'İzohips (Eş Yükselti)', def: 'Deniz seviyesinden aynı yükseklikteki noktaların birleştirilmesiyle oluşan kapalı eğriler.' },
+    { id: 'f3', grade: '10', term: 'Horst & Graben', def: 'Kırıklı yapılarda yükselen bloklara horst, çöken bloklara graben denir (Ege kıyıları).' },
+    { id: 'f4', grade: '10', term: 'Falez', def: 'Dalga aşındırmasıyla oluşan dik kıyı uçurumları (Antalya çevresi).' },
+    { id: 'f5', grade: '10', term: 'Karstik Şekil', def: 'Kalker, jips ve kaya tuzu gibi kolay eriyen kayaçlarda oluşan lapya, dolin, uvala ve polye.' },
+    { id: 'f6', grade: '9', term: 'Termik Basınç', def: 'Sıcaklık farkına bağlı oluşan basınçtır; Ekvator termik alçak, kutuplar termik yüksek basınçtır.' },
+    { id: 'f7', grade: '11', term: 'Biyom', def: 'Benzer iklim ve bitki örtüsüne sahip geniş ekosistem bölgeleri (Tayga, Savan, Çöl).' },
+    { id: 'f8', grade: '12', term: 'Jeopolitik Konum', def: 'Bir ülkenin coğrafi özelliklerinin uluslararası ilişkiler ve strateji üzerindeki etkisi.' }
+  ];
+
+  const COMPARISON_TABLES = [
+    {
+      title: 'Okyanus Akıntıları (Sıcak vs. Soğuk)',
+      headers: ['Özellik', 'Sıcak Akıntılar', 'Soğuk Akıntılar'],
+      rows: [
+        ['Kaynak Yönü', 'Ekvator\'dan kutuplara', 'Kutuplardan Ekvator\'a'],
+        ['Kıyı Etkisi', 'Sıcaklığı artırır, yağış ihtimalini yükseltir', 'Sıcaklığı düşürür, kıyı sisini artırabilir'],
+        ['Örnekler', 'Golf Stream, Kuroşivo, Brezilya', 'Kanarya, Benguela, Peru (Humboldt), Labrador']
+      ]
+    },
+    {
+      title: 'İç Kuvvetler vs. Dış Kuvvetler',
+      headers: ['Kriter', 'İç Kuvvetler', 'Dış Kuvvetler'],
+      rows: [
+        ['Enerji Kaynağı', 'Manto / yer içi ısısı', 'Güneş enerjisi ve yer çekimi'],
+        ['Temel Etkisi', 'Yükseltme, kırılma, kıvrılma, volkanizma', 'Aşındırma, taşıma, biriktirme'],
+        ['Örnekler', 'Orojenez, epirojenez, deprem', 'Akarsu, rüzgar, buzul, dalga']
+      ]
+    }
+  ];
+
+  const CURRICULUM_UNITS = {
+    '9': ['Doğa ve İnsan', 'Harita Bilgisi', 'Dünyanın Şekli ve Hareketleri', 'İklim Bilgisi'],
+    '10': ['İç Kuvvetler', 'Dış Kuvvetler', 'Türkiye\'nin Yer Şekilleri', 'Doğal Afetler'],
+    '11': ['Biyoçeşitlilik ve Ekosistem', 'Nüfus Politikaları', 'Türkiye\'de Ekonomi', 'Küresel Ticaret'],
+    '12': ['Küresel Ortam: Bölgeler ve Ülkeler', 'Çevre ve Toplum', 'Türkiye\'nin Jeopolitik Konumu', 'Sürdürülebilir Kalkınma']
+  };
+
+  const DAILY_QUESTIONS = [
+    {
+      q: 'Türkiye\'de Ege Bölgesi\'nde kıyıya dik uzanan dağların oluşturduğu temel yer şekli hangisidir?',
+      opts: ['Fiyort kıyı', 'Enine kıyı ve horst-graben', 'Ria kıyı', 'Haliçli kıyı'],
+      ans: 1,
+      tip: 'Kırıklı dağlar (Kaz, Madra, Yunt, Boz, Aydın, Menteşe) kıyıya dik uzanır.'
+    },
+    {
+      q: 'Yağışın yıl içine en düzenli dağıldığı ve kurak mevsimi bulunmayan iklim tipi hangisidir?',
+      opts: ['Akdeniz İklimi', 'Savan İklimi', 'Ekvatoral İklim', 'Step İklimi'],
+      ans: 2,
+      tip: 'Ekvatoral iklimde her mevsim yağış görülür; yıllık sıcaklık farkı çok düşüktür.'
+    },
+    {
+      q: 'İzohips eğrilerinin birbirine çok yaklaştığı yerlerde eğim ve akarsu akış hızı nasıldır?',
+      opts: ['Eğim az, hız düşük', 'Eğim fazla, hız yüksek', 'Eğim sıfır, ova oluşur', 'Sadece vadi bulunur'],
+      ans: 1,
+      tip: 'Eğriler sıklaştıkça eğim artar; seyrelirse eğim azalır.'
+    }
+  ];
+
+  /* ===== FAZ 2 VERİLERİ ===== */
+  const CLIMATE_ITEMS = [
+    {
+      name: 'Akdeniz İklimi',
+      temp: [10, 11, 13, 16, 20, 25, 28, 28, 24, 19, 14, 11],
+      rain: [110, 85, 65, 42, 24, 8, 3, 5, 18, 58, 95, 120],
+      opts: ['Akdeniz İklimi', 'Muson İklimi', 'Sert Karasal İklim', 'Tundra İklimi'],
+      ans: 0
+    },
+    {
+      name: 'Muson İklimi',
+      temp: [24, 26, 29, 31, 32, 30, 28, 28, 28, 27, 25, 24],
+      rain: [15, 20, 25, 45, 120, 340, 480, 420, 260, 90, 30, 15],
+      opts: ['Ekvatoral İklim', 'Muson İklimi', 'Okyanusal İklim', 'Kutup İklimi'],
+      ans: 1
+    },
+    {
+      name: 'Okyanusal İklim',
+      temp: [5, 6, 8, 11, 14, 17, 19, 19, 16, 12, 8, 6],
+      rain: [80, 65, 62, 58, 64, 68, 72, 82, 78, 92, 95, 88],
+      opts: ['Çöl İklimi', 'Step İklimi', 'Okyanusal İklim', 'Akdeniz İklimi'],
+      ans: 2
+    }
+  ];
+
+  const ISO_ITEMS = [
+    {
+      title: 'Vadi (Akarsu Yatağı)',
+      desc: 'İzohipslerin yüksek kesimlere doğru "V" şeklinde girinti yaptığı yer.',
+      opts: ['Vadi', 'Sırt', 'Boyun', 'Delta'],
+      ans: 0,
+      mode: 'valley'
+    },
+    {
+      title: 'Sırt',
+      desc: 'İzohipslerin alçak kesimlere doğru çıkıntı yaptığı, iki vadiyi ayıran hat.',
+      opts: ['Kapalı Çukur', 'Sırt', 'Falez', 'Lagün'],
+      ans: 1,
+      mode: 'ridge'
+    },
+    {
+      title: 'Boyun',
+      desc: 'İki tepe arasında kalan geçit niteliğindeki alçak alan.',
+      opts: ['Boyun', 'Plato', 'Menderes', 'Kanyon'],
+      ans: 0,
+      mode: 'saddle'
+    }
+  ];
+
+  const TR_FEATURES = [
+    { id: 't1', cat: 'dag', label: 'Kaçkar Dağları', sub: 'Kuzey Anadolu / Rize', x: 77, y: 24 },
+    { id: 't2', cat: 'dag', label: 'Bozdağlar', sub: 'Ege Kırıklı Dağı', x: 20, y: 53 },
+    { id: 't3', cat: 'dag', label: 'Toroslar (Aladağlar)', sub: 'Akdeniz Kıvrım Dağı', x: 56, y: 65 },
+    { id: 't4', cat: 'ova', label: 'Çukurova', sub: 'Delta Ovası (Seyhan-Ceyhan)', x: 58, y: 72 },
+    { id: 't5', cat: 'ova', label: 'Bafra Ovası', sub: 'Delta Ovası (Kızılırmak)', x: 61, y: 21 },
+    { id: 't6', cat: 'akarsu', label: 'Fırat Nehri', sub: 'Doğu Anadolu / Güneydoğu', x: 76, y: 58 },
+    { id: 't7', cat: 'akarsu', label: 'Kızılırmak', sub: 'En uzun yurt içi akarsu', x: 54, y: 39 },
+    { id: 't8', cat: 'gol', label: 'Tuz Gölü', sub: 'Tektonik / İç Anadolu', x: 47, y: 52 },
+    { id: 't9', cat: 'gol', label: 'Van Gölü', sub: 'Volkanik set / En büyük göl', x: 87, y: 49 },
+    { id: 't10', cat: 'kapi', label: 'Kapıkule Sınır Kapısı', sub: 'Bulgaristan / Edirne', x: 11, y: 25 }
+  ];
+
+  /* ===== STİLLER ===== */
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    #akadirModulesCard{margin-top:14px}
+    .mod-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+    .mod-tab{background:#e2e8f0;color:#0f172a;border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer}
+    .mod-tab.active{background:#0f766e;color:#fff}
+    .mod-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+    .mod-box{background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px}
+    .flash-card{background:#fff;border:2px solid #0f766e;border-radius:12px;padding:18px;min-height:110px;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
+    .cmp-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+    .cmp-table th,.cmp-table td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}
+    .cmp-table th{background:#f0fdfa;color:#0f766e}
+    .unit-item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #cbd5e1;font-size:13px}
+    .tr-map{position:relative;width:100%;height:260px;background:linear-gradient(180deg,#bae6fd 0%,#e0f2fe 100%);border:1.5px solid #0284c7;border-radius:12px;overflow:hidden}
+    .tr-pin{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:999px;border:2px solid #fff;background:#0f766e;color:#fff;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+    .tr-pin.ok{background:#16a34a}
+    .tr-pin.err{background:#dc2626}
+    .tr-pin.pulse{animation:trPulse 1s infinite}
+    @keyframes trPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.28)}}
+    .opt-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:8px}
+    .opt-btn{background:#fff;color:#0f172a;border:1.5px solid #0f766e;border-radius:8px;padding:8px;font-weight:600;cursor:pointer}
+    .opt-btn.ok{background:#dcfce7;border-color:#15803d}
+    .opt-btn.err{background:#fee2e2;border-color:#dc2626}
+  </style>`);
+
+  /* ===== YERLEŞİM ===== */
+  const homeTab = document.getElementById('tab-home');
+  if (!homeTab) return;
+
+  homeTab.insertAdjacentHTML('beforeend', `
+    <div class="card" id="akadirModulesCard">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <h3 style="margin:0">🎓 Öğrenci Çalışma ve Oyun Merkezi (Faz 1–3)</h3>
+        <span class="badge ok" id="modSyncBadge">Hazır</span>
+      </div>
+      <div class="mod-tabs" style="margin-top:10px">
+        <button class="mod-tab active" data-phase="faz1" type="button">Faz 1: Kartlar, Tablo & Takip</button>
+        <button class="mod-tab" data-phase="faz2" type="button">Faz 2: İklim, İzohips & Türkiye</button>
+        <button class="mod-tab" data-phase="faz3" type="button">Faz 3: Liderlik Tablosu</button>
+      </div>
+      <div id="phasePanel"></div>
+    </div>`);
+
+  /* ===== FAZ 1 RENDER ===== */
+  function renderFaz1() {
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const dq = DAILY_QUESTIONS[new Date().getDate() % DAILY_QUESTIONS.length];
+    const dqAnswered = modState.dailyAnswered[todayKey];
+
+    const pool = modState.flashOnlyUnmastered
+      ? FLASHCARDS.filter(c => !modState.masteredCards.includes(c.id))
+      : FLASHCARDS;
+    const card = pool[modState.flashIdx % Math.max(1, pool.length)] || FLASHCARDS[0];
+    const isMastered = modState.masteredCards.includes(card.id);
+
+    const units = CURRICULUM_UNITS[modState.gradeFilter] || [];
+
+    return `
+      <div class="mod-grid">
+        <div class="mod-box">
+          <h4 style="margin:0 0 6px">📌 Günün Sorusu</h4>
+          <p style="margin:0 0 8px;font-size:14px">${esc(dq.q)}</p>
+          <div class="opt-row">
+            ${dq.opts.map((o, i) => {
+              let cls = 'opt-btn';
+              if (dqAnswered !== undefined) {
+                if (i === dq.ans) cls += ' ok';
+                else if (i === dqAnswered) cls += ' err';
+              }
+              return `<button class="${cls}" data-dq="${i}" type="button">${esc(o)}</button>`;
+            }).join('')}
+          </div>
+          ${dqAnswered !== undefined ? `<p class="muted" style="margin:8px 0 0">${esc(dq.tip)}</p>` : ''}
+        </div>
+
+        <div class="mod-box">
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <h4 style="margin:0">🃏 Kavram Flashcard (${modState.masteredCards.length}/${FLASHCARDS.length})</h4>
+            <label style="font-size:12px"><input type="checkbox" id="onlyUnmastered" ${modState.flashOnlyUnmastered ? 'checked' : ''}> Sadece bilmediklerim</label>
+          </div>
+          <div class="flash-card" id="flashBox" style="margin-top:8px">
+            <span class="badge" style="align-self:flex-start;margin-bottom:6px">${card.grade}. Sınıf</span>
+            <strong style="font-size:17px">${modState.flashFlipped ? esc(card.def) : esc(card.term)}</strong>
+            <span class="muted" style="margin-top:6px;font-size:12px">Çevirmek için tıkla</span>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button class="sec" id="flashPrev" type="button">← Önceki</button>
+            <button id="flashMaster" type="button">${isMastered ? '✓ Öğrenildi' : 'Öğrendim'}</button>
+            <button class="sec" id="flashNext" type="button">Sonraki →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mod-grid" style="margin-top:12px">
+        <div class="mod-box">
+          <h4 style="margin:0 0 6px">📊 Kavram Karşılaştırma Tabloları</h4>
+          ${COMPARISON_TABLES.map(t => `
+            <strong style="font-size:13px;display:block;margin-top:8px">${esc(t.title)}</strong>
+            <table class="cmp-table">
+              <thead><tr>${t.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+              <tbody>${t.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+            </table>
+          `).join('')}
+        </div>
+
+        <div class="mod-box">
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <h4 style="margin:0">✅ Çalışma Takip Çizelgesi</h4>
+            <select id="gradeTrackSel" style="max-width:120px;margin:0">
+              ${['9', '10', '11', '12'].map(g => `<option value="${g}" ${modState.gradeFilter === g ? 'selected' : ''}>${g}. Sınıf</option>`).join('')}
+            </select>
+          </div>
+          <div style="margin-top:8px">
+            ${units.map((u, idx) => {
+              const key = `${modState.gradeFilter}_${idx}`;
+              const st = modState.checklist[key] || {};
+              return `
+                <div class="unit-item">
+                  <span>${esc(u)}</span>
+                  <span>
+                    <label><input type="checkbox" data-chk="${key}:read" ${st.read ? 'checked' : ''}> Okundu</label>
+                    <label style="margin-left:6px"><input type="checkbox" data-chk="${key}:quiz" ${st.quiz ? 'checked' : ''}> Test</label>
+                    <label style="margin-left:6px"><input type="checkbox" data-chk="${key}:exam" ${st.exam ? 'checked' : ''}> Deneme</label>
+                  </span>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  /* ===== FAZ 2 RENDER ===== */
+  function drawClimateCanvas() {
+    const cv = document.getElementById('climateCanvas');
+    if (!cv) return;
+    const item = CLIMATE_ITEMS[modState.climateIdx % CLIMATE_ITEMS.length];
+    const ctx = cv.getContext('2d');
+    const w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+
+    const maxR = Math.max(...item.rain, 100);
+    const barW = (w - 50) / 12;
+    item.rain.forEach((r, i) => {
+      const bh = (r / maxR) * (h - 55);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(35 + i * barW, h - 24 - bh, barW * 0.65, bh);
+    });
+
+    ctx.beginPath();
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 2.5;
+    item.temp.forEach((t, i) => {
+      const x = 35 + i * barW + barW * 0.32;
+      const y = h - 24 - (Math.max(0, t) / 40) * (h - 60);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('Mavi: Yağış (mm) · Kırmızı: Sıcaklık (°C)', 35, 16);
+  }
+
+  function drawIsoCanvas() {
+    const cv = document.getElementById('isoCanvas');
+    if (!cv) return;
+    const item = ISO_ITEMS[modState.isoIdx % ISO_ITEMS.length];
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 1.8;
+
+    [22, 42, 62, 82].forEach((r, idx) => {
+      ctx.beginPath();
+      for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.15) {
+        let rad = r;
+        if (item.mode === 'valley') rad += Math.cos(a * 3) * (8 + idx * 2);
+        if (item.mode === 'ridge') rad -= Math.cos(a * 3) * (8 + idx * 2);
+        if (item.mode === 'saddle') rad += Math.cos(a * 2) * 12;
+        const x = cv.width / 2 + Math.cos(a) * rad * 1.45;
+        const y = cv.height / 2 + Math.sin(a) * rad * 0.85;
+        if (a === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    });
+  }
+
+  function renderFaz2() {
+    const cItem = CLIMATE_ITEMS[modState.climateIdx % CLIMATE_ITEMS.length];
+    const iItem = ISO_ITEMS[modState.isoIdx % ISO_ITEMS.length];
+    const trList = modState.trCategory === 'all'
+      ? TR_FEATURES
+      : TR_FEATURES.filter(t => t.cat === modState.trCategory);
+    if (!modState.trTarget || !trList.some(t => t.id === modState.trTarget.id)) {
+      modState.trTarget = trList[Math.floor(Math.random() * trList.length)] || TR_FEATURES[0];
+    }
+
+    return `
+      <div class="mod-grid">
+        <div class="mod-box">
+          <h4 style="margin:0 0 6px">🌦️ İklim Grafiği Oyunu (${modState.climateScore}/${modState.climateTotal})</h4>
+          <canvas id="climateCanvas" width="360" height="150" style="width:100%;border-radius:8px;border:1px solid #cbd5e1"></canvas>
+          <div class="opt-row">
+            ${cItem.opts.map((o, i) => `<button class="opt-btn" data-clim="${i}" type="button">${esc(o)}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="mod-box">
+          <h4 style="margin:0 0 6px">⛰️ İzohips Pratiği (${modState.isoScore}/${modState.isoTotal})</h4>
+          <p class="muted" style="margin:0 0 6px;font-size:12px">${esc(iItem.desc)}</p>
+          <canvas id="isoCanvas" width="360" height="150" style="width:100%;border-radius:8px;border:1px solid #cbd5e1"></canvas>
+          <div class="opt-row">
+            ${iItem.opts.map((o, i) => `<button class="opt-btn" data-iso="${i}" type="button">${esc(o)}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="mod-box" style="margin-top:12px">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <h4 style="margin:0">🇹🇷 Türkiye Coğrafyası Harita Oyunu</h4>
+          <select id="trCatSel" style="max-width:190px;margin:0">
+            <option value="all" ${modState.trCategory === 'all' ? 'selected' : ''}>Tümü</option>
+            <option value="dag" ${modState.trCategory === 'dag' ? 'selected' : ''}>Dağlar</option>
+            <option value="ova" ${modState.trCategory === 'ova' ? 'selected' : ''}>Ovalar</option>
+            <option value="akarsu" ${modState.trCategory === 'akarsu' ? 'selected' : ''}>Akarsular</option>
+            <option value="gol" ${modState.trCategory === 'gol' ? 'selected' : ''}>Göller</option>
+            <option value="kapi" ${modState.trCategory === 'kapi' ? 'selected' : ''}>Sınır Kapıları</option>
+          </select>
+        </div>
+        <p style="margin:8px 0"><strong>Hedef:</strong> ${esc(modState.trTarget?.label || '')} · <span class="badge">Puan: ${modState.trScore}</span> <span class="badge">Seri: ${modState.trStreak}</span></p>
+        <div class="tr-map">
+          ${trList.map((t, idx) => `
+            <button class="tr-pin ${modState.trTarget?.id === t.id ? 'pulse' : ''}"
+              data-tr="${t.id}" title="${esc(t.label)}"
+              style="left:${t.x}%;top:${t.y}%" type="button">${idx + 1}</button>
+          `).join('')}
+        </div>
+        ${modState.trFeedback ? `<p class="muted" style="margin:8px 0 0">${esc(modState.trFeedback)}</p>` : ''}
+      </div>`;
+  }
+
+  /* ===== FAZ 3: LİDERLİK TABLOSU ===== */
+  async function loadLeaderboard() {
+    const localRows = safeRead(LEADERBOARD_LOCAL_KEY, []);
+    let rows = Array.isArray(localRows) ? [...localRows] : [];
+    if (typeof sbReq === 'function') {
+      try {
+        const remote = await sbReq('results', 'GET', null, '?order=id.desc&limit=50');
+        if (Array.isArray(remote)) {
+          remote.forEach(r => {
+            const m = String(r.score || '').match(/(\d+)/);
+            const pts = m ? Number(m[1]) : 0;
+            rows.push({
+              student: String(r.student || 'Öğrenci'),
+              classNo: String(r.class_no || '-'),
+              score: pts,
+              label: String(r.score || `${pts} puan`)
+            });
+          });
+        }
+      } catch (_) {}
+    }
+    rows.sort((a, b) => (b.score || 0) - (a.score || 0));
+    modState.leaderRows = rows.slice(0, 15);
+  }
+
+  function renderFaz3() {
+    const member = typeof currentMember === 'function' ? currentMember() : null;
+    const rowsHtml = modState.leaderRows.length
+      ? modState.leaderRows.map((r, i) => `
+          <tr>
+            <td><strong>#${i + 1}</strong></td>
+            <td>${esc(r.student)}</td>
+            <td>${esc(r.classNo)}</td>
+            <td><span class="badge ok">${esc(r.label || (r.score + ' puan'))}</span></td>
+          </tr>`).join('')
+      : '<tr><td colspan="4" class="muted">Henüz puan kaydı yok.</td></tr>';
+
+    return `
+      <div class="mod-box">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <h4 style="margin:0">🏆 Sınıf İçi Liderlik Tablosu</h4>
+          <button class="sec" id="refreshLeaderBtn" type="button">Yenile</button>
+        </div>
+        <p class="muted" style="margin:6px 0 10px">
+          ${member ? `Aktif kullanıcı: <strong>${esc(member.username)}</strong>` : 'Puanını kaydetmek için önce öğrenci girişi yap.'}
+        </p>
+        <div class="row" style="margin-bottom:10px">
+          <button id="submitScoreBtn" type="button">Puanımı Tabloya Gönder</button>
+        </div>
+        <table class="cmp-table">
+          <thead><tr><th>Sıra</th><th>Öğrenci</th><th>No</th><th>Skor</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>`;
+  }
+
+  /* ===== ANA ÇİZİM & OLAYLAR ===== */
+  async function renderPhase() {
+    const panel = document.getElementById('phasePanel');
+    if (!panel) return;
+    document.querySelectorAll('#akadirModulesCard .mod-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.phase === modState.activePhaseTab);
+    });
+
+    if (modState.activePhaseTab === 'faz1') {
+      panel.innerHTML = renderFaz1();
+    } else if (modState.activePhaseTab === 'faz2') {
+      panel.innerHTML = renderFaz2();
+      drawClimateCanvas();
+      drawIsoCanvas();
+    } else {
+      await loadLeaderboard();
+      panel.innerHTML = renderFaz3();
+    }
+  }
+
+  document.getElementById('akadirModulesCard').addEventListener('click', async (e) => {
+    const tabBtn = e.target.closest('.mod-tab');
+    if (tabBtn) {
+      modState.activePhaseTab = tabBtn.dataset.phase;
+      await renderPhase();
+      return;
+    }
+
+    const dqBtn = e.target.closest('[data-dq]');
+    if (dqBtn) {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      modState.dailyAnswered[todayKey] = Number(dqBtn.dataset.dq);
+      persistState();
+      await renderPhase();
+      return;
+    }
+
+    if (e.target.id === 'flashBox') {
+      modState.flashFlipped = !modState.flashFlipped;
+      await renderPhase();
+      return;
+    }
+    if (e.target.id === 'flashPrev') {
+      modState.flashIdx = Math.max(0, modState.flashIdx - 1);
+      modState.flashFlipped = false;
+      await renderPhase();
+      return;
+    }
+    if (e.target.id === 'flashNext') {
+      modState.flashIdx += 1;
+      modState.flashFlipped = false;
+      await renderPhase();
+      return;
+    }
+    if (e.target.id === 'flashMaster') {
+      const pool = modState.flashOnlyUnmastered
+        ? FLASHCARDS.filter(c => !modState.masteredCards.includes(c.id))
+        : FLASHCARDS;
+      const card = pool[modState.flashIdx % Math.max(1, pool.length)] || FLASHCARDS[0];
+      if (modState.masteredCards.includes(card.id)) {
+        modState.masteredCards = modState.masteredCards.filter(x => x !== card.id);
+      } else {
+        modState.masteredCards.push(card.id);
+      }
+      persistState();
+      await renderPhase();
+      return;
+    }
+
+    const climBtn = e.target.closest('[data-clim]');
+    if (climBtn) {
+      const item = CLIMATE_ITEMS[modState.climateIdx % CLIMATE_ITEMS.length];
+      modState.climateTotal += 1;
+      if (Number(climBtn.dataset.clim) === item.ans) modState.climateScore += 1;
+      modState.climateIdx += 1;
+      await renderPhase();
+      return;
+    }
+
+    const isoBtn = e.target.closest('[data-iso]');
+    if (isoBtn) {
+      const item = ISO_ITEMS[modState.isoIdx % ISO_ITEMS.length];
+      modState.isoTotal += 1;
+      if (Number(isoBtn.dataset.iso) === item.ans) modState.isoScore += 1;
+      modState.isoIdx += 1;
+      await renderPhase();
+      return;
+    }
+
+    const trPin = e.target.closest('[data-tr]');
+    if (trPin && modState.trTarget) {
+      if (trPin.dataset.tr === modState.trTarget.id) {
+        modState.trScore += 10;
+        modState.trStreak += 1;
+        modState.trFeedback = `Doğru! ${modState.trTarget.label} (${modState.trTarget.sub})`;
+      } else {
+        modState.trStreak = 0;
+        modState.trFeedback = `Yanlış! Doğru yer: ${modState.trTarget.label}`;
+      }
+      modState.trTarget = null;
+      await renderPhase();
+      return;
+    }
+
+    if (e.target.id === 'refreshLeaderBtn') {
+      await renderPhase();
+      return;
+    }
+
+    if (e.target.id === 'submitScoreBtn') {
+      const member = typeof currentMember === 'function' ? currentMember() : null;
+      if (!member) return alert('Önce öğrenci girişi yapın.');
+      const totalPts = modState.trScore + modState.climateScore * 10 + modState.isoScore * 10 + modState.masteredCards.length * 5;
+      const entry = {
+        student: member.username,
+        classNo: member.classNo || '-',
+        score: totalPts,
+        label: `${totalPts} puan`
+      };
+      const localRows = safeRead(LEADERBOARD_LOCAL_KEY, []);
+      localRows.push(entry);
+      safeWrite(LEADERBOARD_LOCAL_KEY, localRows);
+
+      if (typeof sbReq === 'function') {
+        try {
+          await sbReq('results', 'POST', {
+            student: member.username,
+            class_no: member.classNo || '-',
+            score: `Modül Puanı: ${totalPts}`
+          });
+        } catch (_) {}
+      }
+      alert(`Puanın kaydedildi: ${totalPts} puan`);
+      await renderPhase();
+    }
+  });
+
+  document.getElementById('akadirModulesCard').addEventListener('change', async (e) => {
+    if (e.target.id === 'onlyUnmastered') {
+      modState.flashOnlyUnmastered = e.target.checked;
+      modState.flashIdx = 0;
+      modState.flashFlipped = false;
+      await renderPhase();
+    } else if (e.target.id === 'gradeTrackSel') {
+      modState.gradeFilter = e.target.value;
+      await renderPhase();
+    } else if (e.target.dataset.chk) {
+      const [key, field] = e.target.dataset.chk.split(':');
+      modState.checklist[key] = { ...(modState.checklist[key] || {}), [field]: e.target.checked };
+      persistState();
+    } else if (e.target.id === 'trCatSel') {
+      modState.trCategory = e.target.value;
+      modState.trTarget = null;
+      await renderPhase();
+    }
+  });
+
+  renderPhase();
 })();
