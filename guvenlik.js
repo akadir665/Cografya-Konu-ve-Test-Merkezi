@@ -1,17 +1,29 @@
-/* akadir Coğrafya: güvenlik eki. index.html içinde </body> etiketinden hemen önce yüklenir. */
+/* akadir Coğrafya: Birleştirilmiş Güvenlik ve Profesyonel Arayüz Eki (v2)
+   index.html içinde </body> etiketinden hemen önce yüklenir. */
 (() => {
   const TK = 'akadir_teacher_token';
-  const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } };
-  const temiz = (v) => String(v ?? '').replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”');
+  const readLS = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } };
+  const writeLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+  const esc = (v) => String(v ?? '').replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”');
+  const el = (id) => document.getElementById(id);
 
+  // Bulut ayarlarını sabitle, eski yerel öğretmen kaydını temizle
   getCloud = () => ({ url: DEFAULT_CLOUD.url, key: DEFAULT_CLOUD.key });
   loadCloudInputs = () => {};
   localStorage.removeItem('akadir_teacher_v1');
+
+  // Merkezi durum (seçili test vb.)
+  const state = {
+    selectedTest: '',
+    resultFilter: '',
+    game: null
+  };
 
   function cikis() {
     localStorage.removeItem(TK);
     localStorage.removeItem(KEYS.session);
     updateHeader();
+    if (typeof renderHome === 'function') renderHome();
   }
 
   async function oturumAl(tur, govde) {
@@ -24,13 +36,13 @@
     if (!r.ok) throw new Error('Giriş yapılamadı');
     const d = await r.json();
     const t = { access: d.access_token, refresh: d.refresh_token, bitis: Date.now() + (d.expires_in - 60) * 1000 };
-    localStorage.setItem(TK, JSON.stringify(t));
+    writeLS(TK, t);
     return t;
   }
 
   async function basliklar() {
     const h = { apikey: getCloud().key };
-    let t = oku(TK);
+    let t = readLS(TK);
     if (t && Date.now() > t.bitis) {
       try { t = await oturumAl('refresh_token', { refresh_token: t.refresh }); }
       catch (_) { cikis(); alert('Oturum süresi doldu, tekrar giriş yapın.'); t = null; }
@@ -39,32 +51,92 @@
     return h;
   }
 
+  // Tek ve merkezi sbReq sarmalayıcısı (tüm özel kurallar burada toplanmıştır)
   sbReq = async function (table, method = 'GET', body = null, query = '') {
+    const c = getCloud();
+    // Anonim öğrenci cevap analizi kaydı
+    if (table === 'cevaplar' && method === 'POST') {
+      return fetch(`${c.url}/rest/v1/cevaplar`, {
+        method: 'POST',
+        headers: { apikey: c.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify(body)
+      });
+    }
+    // Test çözüm sonucuna seçili test adını otomatik ekle
+    if (table === 'results' && method === 'POST' && state.selectedTest && body?.score && /^\d+D \//.test(body.score)) {
+      body = { ...body, score: `${state.selectedTest.slice(0, 60)}: ${body.score}` };
+    }
     const h = await basliklar();
     h['Content-Type'] = 'application/json';
-    if (method === 'POST' || method === 'PATCH') h.Prefer = table === 'results' ? 'return=minimal' : 'return=representation';
-    const res = await fetch(`${getCloud().url}/rest/v1/${table}${query}`, { method, headers: h, body: body ? JSON.stringify(body) : null });
+    if (method === 'POST' || method === 'PATCH') {
+      h.Prefer = table === 'results' ? 'return=minimal' : 'return=representation';
+    }
+    const res = await fetch(`${c.url}/rest/v1/${table}${query}`, {
+      method,
+      headers: h,
+      body: body ? JSON.stringify(body) : null
+    });
     if (!res.ok) throw new Error(await res.text());
     return method === 'DELETE' ? null : res.json().catch(() => []);
   };
 
+  // Depolama yükleme (boyut sınırı kontrolüyle)
   uploadToStorage = async function (blob, fileName, folder) {
+    const MAX_MB = folder === 'videos' ? 100 : 20;
+    if (blob.size > MAX_MB * 1024 * 1024) {
+      throw new Error(`Dosya boyutu ${MAX_MB} MB sınırını aşıyor.`);
+    }
     const c = getCloud();
     const yol = `${folder}/${Date.now()}_${(fileName || 'dosya').replace(/[^a-zA-Z0-9._-]/g, '_')}`;
     const h = await basliklar();
     h['Content-Type'] = blob.type || 'application/octet-stream';
-    const res = await fetch(`${c.url}/storage/v1/object/${STORAGE_BUCKET}/${yol}`, { method: 'POST', headers: h, body: blob });
+    const res = await fetch(`${c.url}/storage/v1/object/${STORAGE_BUCKET}/${yol}`, {
+      method: 'POST',
+      headers: h,
+      body: blob
+    });
     if (!res.ok) throw new Error(await res.text());
     return `${c.url}/storage/v1/object/public/${STORAGE_BUCKET}/${yol}`;
   };
 
-  /* Giriş ekranı */
-  document.getElementById('tab-auth').innerHTML = `
+  /* ===== Tema ve Profesyonel Stiller ===== */
+  const desen = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" fill="none" stroke="#0f766e" stroke-opacity=".11" stroke-width="1.5"><path d="M30 70c20-40 80-45 95-10s-5 55-45 55-65-10-50-45zM48 72c14-25 50-27 60-6s-6 34-30 33-40-7-30-27zM140 170c15-35 70-30 80 0s-20 55-50 48-40-20-30-48zM157 173c9-19 38-17 44 0s-10 30-28 26-22-11-16-26zM0 200c40-20 60 30 110 20M130 20c30 30 70-5 110 25"/></svg>');
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    body{background:#eef6f3 url("data:image/svg+xml,${desen}") fixed}
+    header{background:linear-gradient(120deg,#0f766e,#0369a1);box-shadow:0 2px 10px rgba(15,23,42,.15)}
+    header h1::before{content:"🌍 "}
+    .card{border-top:4px solid #0f766e;transition:box-shadow .2s ease}
+    .card:hover{box-shadow:0 4px 16px rgba(15,23,42,.08)}
+    #questionBuilderCard,#examBuilderCard{display:none!important}
+    #quizBox .q-map,#examRunner .q-map,#aktarListe .q-map{max-height:none}
+    .buyuk{width:100%;padding:18px;font-size:17px;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+    .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+    .stat-box{background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:10px;text-align:center}
+    .stat-box strong{display:block;font-size:20px;color:#0f766e}
+    .stat-box span{font-size:12px;color:#475569}
+    .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#e2e8f0;color:#1e293b}
+    .badge.ok{background:#dcfce7;color:#15803d}
+    .badge.warn{background:#fef3c7;color:#b45309}
+    .badge.err{background:#fee2e2;color:#b91c1c}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+    @media print {
+      header,.top-nav,nav.bot-nav,#aktarKart,#fotoKart,.no-print,button{display:none!important}
+      body{background:#fff;padding:0}
+      .card{border:none;box-shadow:none;padding:0}
+    }
+  </style>`);
+
+  /* ===== Giriş Ekranı ===== */
+  el('tab-auth').innerHTML = `
     <div class="card">
       <h3>Öğrenci Girişi</h3>
+      <p class="muted">Test çözmek, denemelere katılmak ve sonuçlarını kaydetmek için bilgilerini gir.</p>
       <input id="ogrAd" placeholder="Ad Soyad" maxlength="60">
       <input id="ogrNo" placeholder="Okul numarası" inputmode="numeric" maxlength="10">
-      <div class="row"><button id="ogrGir">Devam Et</button><button class="sec" id="cikisBtn">Çıkış</button></div>
+      <div class="row">
+        <button id="ogrGir">Devam Et</button>
+        <button class="sec" id="cikisBtn">Çıkış</button>
+      </div>
     </div>
     <div class="card">
       <h3>Öğretmen Girişi</h3>
@@ -72,27 +144,26 @@
       <input id="ogtSifre" type="password" placeholder="Şifre">
       <button id="ogtGir">Öğretmen Olarak Gir</button>
     </div>`;
-  const el = (id) => document.getElementById(id);
+
   el('cikisBtn').onclick = cikis;
   el('ogrGir').onclick = () => {
-    const ad = temiz(el('ogrAd').value.trim()), no = el('ogrNo').value.trim();
+    const ad = esc(el('ogrAd').value.trim()), no = el('ogrNo').value.trim();
     if (!ad || !/^\d{1,10}$/.test(no)) return alert('Adınızı ve okul numaranızı yazın.');
     cikis();
-    localStorage.setItem(KEYS.session, JSON.stringify({ role: 'student', username: ad, classNo: no }));
+    writeLS(KEYS.session, { role: 'student', username: ad, classNo: no });
     updateHeader();
-    openTab('questions');
+    openTab('home');
   };
   el('ogtGir').onclick = async () => {
     try {
       const email = el('ogtMail').value.trim();
       await oturumAl('password', { email, password: el('ogtSifre').value });
-      localStorage.setItem(KEYS.session, JSON.stringify({ role: 'teacher', username: 'akadir' }));
+      writeLS(KEYS.session, { role: 'teacher', username: 'akadir' });
       el('ogtSifre').value = '';
       openTab('home');
-    } catch (e) { alert('E-posta veya şifre hatalı.'); }
+    } catch (_) { alert('E-posta veya şifre hatalı.'); }
   };
 
-  /* Ad ve numara yazmadan soru çözülemesin */
   const kimlikVar = () => {
     if (currentMember()) return true;
     alert('Önce adınızı ve okul numaranızı yazın.');
@@ -100,16 +171,77 @@
     return false;
   };
   const eskiPick = pickQ, eskiStart = startExam;
-  pickQ = (i) => { if (kimlikVar()) eskiPick(i); };
+  pickQ = (i) => {
+    if (!kimlikVar()) return;
+    const q = getFilteredQuestions()[qIdx], once = qDone;
+    eskiPick(i);
+    if (!once && qDone && !isTeacher()) {
+      sbReq('cevaplar', 'POST', [{ soru: String(q.title).slice(0, 150), dogru: i === q.ans }]).catch(() => {});
+    }
+  };
   startExam = (i) => { if (kimlikVar()) eskiStart(i); };
 
-  /* Sonuçlar: zararlı karakterleri temizle + silme / toplu temizleme */
+  const eskiBitir = finishExam;
+  finishExam = () => {
+    if (!isTeacher() && activeExam?.questions) {
+      const liste = activeExam.questions
+        .map((q, i) => ({ q, a: examAnswers[i] }))
+        .filter(x => x.a >= 0)
+        .map(x => ({ soru: String(x.q.text).slice(0, 150), dogru: x.a === x.q.ans }));
+      if (liste.length) sbReq('cevaplar', 'POST', liste).catch(() => {});
+    }
+    eskiBitir();
+  };
+
+  /* ===== Ana Sayfa: Öğrenci Paneli & Kısayollar ===== */
+  const homeStatsCard = homeStats.closest('.card');
+  homeStatsCard.insertAdjacentHTML('beforebegin', `
+    <div class="card hidden" id="studentPanel">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0" id="studentWelcome">Öğrenci Paneli</h3>
+        <button class="sec" onclick="wrongMode=true;openTab('questions')">Yanlışlarıma Git</button>
+      </div>
+      <div class="stat-grid" id="studentStats"></div>
+    </div>
+    <div class="card">
+      <button class="buyuk" onclick="wrongMode=false;openTab('questions')">📝 Test Çöz</button>
+      <button class="buyuk" onclick="openTab('exams')">⏱️ Süreli Denemeler</button>
+      <button class="buyuk" onclick="openTab('topics')">📚 Konular (PDF)</button>
+      <button class="buyuk" onclick="openTab('maps')">🗺️ Haritalar ve Oyun</button>
+    </div>`);
+  homeStatsCard.classList.add('hidden');
+  el('tab-home').insertAdjacentHTML('beforeend', '<div class="card hidden" id="analiz"></div>');
+
+  function renderStudentPanel() {
+    const s = currentMember();
+    const panel = el('studentPanel');
+    if (!s || s.role !== 'student') {
+      panel.classList.add('hidden');
+      return;
+    }
+    panel.classList.remove('hidden');
+    const wrongs = readLS(KEYS.wrongs) || [];
+    const localResults = (readLS(KEYS.results) || []).filter(r => String(r.student) === String(s.username));
+    const bestMap = readLS('akadir_map_best_v1') || 0;
+    const totalTests = cloudContents.filter(q => q.kind === 'question').length;
+    el('studentWelcome').textContent = `Hoş geldin, ${s.username} (${s.classNo})`;
+    el('studentStats').innerHTML = `
+      <div class="stat-box"><strong>${totalTests}</strong><span>Toplam Soru</span></div>
+      <div class="stat-box"><strong>${localResults.length}</strong><span>Çözülen Oturum</span></div>
+      <div class="stat-box"><strong>${wrongs.length}</strong><span>Yanlış Defteri</span></div>
+      <div class="stat-box"><strong>${bestMap}</strong><span>Harita Rekoru</span></div>`;
+  }
+
+  /* ===== Sonuçlar Tablosu: Arama, Özet, Yazdırma, Tek Tek / Toplu Silme ===== */
   const sonucBaslik = resultsBody?.closest('table')?.querySelector('thead tr');
   if (sonucBaslik && !el('sonucSilTh')) {
-    sonucBaslik.insertAdjacentHTML('beforeend', '<th id="sonucSilTh">İşlem</th>');
+    sonucBaslik.insertAdjacentHTML('beforeend', '<th id="sonucSilTh" class="no-print">İşlem</th>');
   }
   if (exportCsvBtn && !el('clearResultsBtn')) {
-    exportCsvBtn.insertAdjacentHTML('afterend', '<button class="warn hidden" id="clearResultsBtn" type="button">Tümünü Sil</button>');
+    exportCsvBtn.insertAdjacentHTML('afterend', `
+      <button class="sec hidden no-print" id="printResultsBtn" type="button">Yazdır / Karne</button>
+      <button class="warn hidden no-print" id="clearResultsBtn" type="button">Tümünü Sil</button>`);
+    el('printResultsBtn').onclick = () => window.print();
     el('clearResultsBtn').onclick = async () => {
       if (!isTeacher() || !confirm('Tüm deneme/test sonuçları silinsin mi?')) return;
       try {
@@ -119,34 +251,62 @@
       } catch (e) { alert('Sonuçlar silinemedi: ' + e.message); }
     };
   }
+  if (resultsHint && !el('resultFilterInput')) {
+    resultsHint.insertAdjacentHTML('afterend', `
+      <div class="toolbar no-print hidden" id="resultTools">
+        <input id="resultFilterInput" placeholder="Ara: öğrenci adı, okul no veya test adı..." style="margin:0;flex:1;min-width:200px">
+        <span class="badge" id="resultCountBadge">0 kayıt</span>
+      </div>`);
+    el('resultFilterInput').oninput = (e) => {
+      state.resultFilter = e.target.value.trim().toLowerCase();
+      drawResultsRows();
+    };
+  }
+
   window.deleteResultRow = async (id) => {
     if (!isTeacher() || !confirm('Bu sonuç kaydı silinsin mi?')) return;
     try {
       if (id !== undefined && id !== null && String(id) !== '') {
         await sbReq('results', 'DELETE', null, `?id=eq.${encodeURIComponent(id)}`);
       }
-      const yerel = oku(KEYS.results) || [];
-      localStorage.setItem(KEYS.results, JSON.stringify(yerel.filter(r => String(r.id) !== String(id))));
+      const yerel = readLS(KEYS.results) || [];
+      writeLS(KEYS.results, yerel.filter(r => String(r.id) !== String(id)));
       await renderResults();
     } catch (e) { alert('Kayıt silinemedi: ' + e.message); }
   };
 
+  function drawResultsRows() {
+    const q = state.resultFilter;
+    const filtered = !q ? lastResultsRows : lastResultsRows.filter(r =>
+      `${r.student} ${r.classNo} ${r.score} ${r.date}`.toLowerCase().includes(q)
+    );
+    const badge = el('resultCountBadge');
+    if (badge) badge.textContent = `${filtered.length} kayıt`;
+    resultsBody.innerHTML = filtered.map(r => `
+      <tr>
+        <td>${r.student}</td>
+        <td>${r.classNo}</td>
+        <td>${r.score}</td>
+        <td>${r.date}</td>
+        <td class="no-print"><button class="warn" style="padding:5px 9px;font-size:12px" type="button" onclick="deleteResultRow('${esc(r.id ?? '')}')">Sil</button></td>
+      </tr>`).join('') || '<tr><td colspan="5" class="muted">Eşleşen kayıt yok.</td></tr>';
+  }
+
   renderResults = async function () {
-    const temizleBtn = el('clearResultsBtn');
-    const silTh = el('sonucSilTh');
-    if (!isTeacher()) {
+    const show = isTeacher();
+    ['clearResultsBtn', 'printResultsBtn', 'sonucSilTh', 'resultTools'].forEach(id => {
+      const node = el(id);
+      if (node) node.classList.toggle('hidden', !show);
+    });
+    if (!show) {
       resultsHint.textContent = 'Sonuçlar öğretmen girişinde görünür.';
       resultsBody.innerHTML = '';
       lastResultsRows = [];
-      if (temizleBtn) temizleBtn.classList.add('hidden');
-      if (silTh) silTh.classList.add('hidden');
       return;
     }
-    if (temizleBtn) temizleBtn.classList.remove('hidden');
-    if (silTh) silTh.classList.remove('hidden');
     try {
       const rows = await sbReq('results', 'GET', null, '?order=id.desc&limit=200');
-      const guvenli = (v) => temiz(v).replace(/^[=+\-@]/, "'$&");
+      const guvenli = (v) => esc(v).replace(/^[=+\-@]/, "'$&");
       lastResultsRows = rows.map(r => ({
         id: r.id,
         student: guvenli(r.student),
@@ -155,80 +315,58 @@
         date: new Date(r.created_at).toLocaleString('tr-TR')
       }));
       resultsHint.textContent = 'Kayıtlı sonuçlar (Sınıf sütununda okul numarası yazar):';
-      resultsBody.innerHTML = lastResultsRows.map(r => `
-        <tr>
-          <td>${r.student}</td>
-          <td>${r.classNo}</td>
-          <td>${r.score}</td>
-          <td>${r.date}</td>
-          <td><button class="warn" style="padding:5px 9px;font-size:12px" type="button" onclick="deleteResultRow('${temiz(r.id ?? '')}')">Sil</button></td>
-        </tr>`).join('') || '<tr><td colspan="5">Henüz kayıt yok.</td></tr>';
-    } catch (e) { resultsHint.textContent = 'Sonuçlar alınamadı.'; }
+      drawResultsRows();
+    } catch (_) {
+      resultsHint.textContent = 'Sonuçlar alınamadı.';
+    }
   };
 
-  /* Şıklar tek satırdaysa ayır, cevabı eksik soru varsa uyar */
-  const eskiParse = parseQuestionText;
-  parseQuestionText = (raw) => {
-    const metin = raw.replace(/[ \t]+(?=[A-E]\)\s)/g, '\n');
-    const sorular = eskiParse(metin);
-    const cevap = (metin.match(/^\s*(cevap|yanıt|doğru\s*cevap)\s*[:\-]?\s*[A-E]/gim) || []).length;
-    if (cevap < sorular.length) alert(`${sorular.length - cevap} soruda "Cevap:" satırı yok. Bunlarda doğru şık A sayıldı, kontrol edin.`);
-    return sorular;
-  };
-
-  /* Harita pinleri buluta kaydedilsin, öğrenciler de görsün */
-  const eskiSync = syncContents, eskiMaps = renderMaps;
-  syncContents = async (kind) => {
-    const liste = await eskiSync(kind);
-    const pins = oku(KEYS.pins) || {};
-    liste.filter(x => x.kind === 'map' && x.pins).forEach(m => { pins[m.id] = m.pins.map(p => ({ x: Number(p.x), y: Number(p.y), label: temiz(p.label) })); });
-    localStorage.setItem(KEYS.pins, JSON.stringify(pins));
-    return liste;
-  };
-  renderMaps = () => {
-    eskiMaps();
+  /* ===== Öğretmen Analiz Kartı ===== */
+  async function analiz() {
+    const kutu = el('analiz');
+    kutu.classList.toggle('hidden', !isTeacher());
     if (!isTeacher()) return;
-    const pins = oku(KEYS.pins) || {};
-    cloudContents.filter(x => x.kind === 'map' && pins[x.id]).forEach(m => {
-      if (JSON.stringify(m.pins || []) === JSON.stringify(pins[m.id])) return;
-      m.pins = pins[m.id];
-      const { id, kind, grade, title, created_at, ...payload } = m;
-      sbReq('contents', 'PATCH', { payload }, `?id=eq.${id}`).catch(() => alert('Pin kaydedilemedi.'));
-    });
-  };
+    try {
+      const rows = await sbReq('cevaplar', 'GET', null, '?order=id.desc&limit=1000');
+      const say = {};
+      rows.forEach(r => {
+        const k = say[r.soru] = say[r.soru] || { t: 0, y: 0 };
+        k.t++;
+        if (!r.dogru) k.y++;
+      });
+      const liste = Object.entries(say)
+        .filter(([, k]) => k.y)
+        .sort((a, b) => b[1].y / b[1].t - a[1].y / a[1].t || b[1].y - a[1].y)
+        .slice(0, 10);
+      kutu.innerHTML = '<h3>En Çok Yanlış Yapılan Sorular</h3>' + (liste.map(([ad, k]) => {
+        const oran = Math.round((k.y / k.t) * 100);
+        const cls = oran >= 60 ? 'err' : oran >= 35 ? 'warn' : 'ok';
+        return `<div class="item-box"><div class="row" style="justify-content:space-between"><b>${esc(ad)}</b><span class="badge ${cls}">%${oran} yanlış</span></div><div class="muted">${k.t} cevabın ${k.y} tanesi yanlış</div></div>`;
+      }).join('') || '<p class="muted">Henüz yeterli veri yok.</p>');
+    } catch (_) {
+      kutu.innerHTML = '<p class="muted">Analiz için Supabase cevaplar tablosunu kontrol edin.</p>';
+    }
+  }
 
-  if (isTeacher() && !oku(TK)) localStorage.removeItem(KEYS.session);
-  updateHeader();
-})();
-
-/* ===== PDF'ten otomatik soru aktarma (sorular resim olarak kesilir) ===== */
-(() => {
-  document.head.insertAdjacentHTML('beforeend', '<style>#quizBox .q-map,#examRunner .q-map,#aktarListe .q-map{max-height:none}</style>');
-  document.getElementById('questionBuilderCard').insertAdjacentHTML('beforebegin', `
+  /* ===== PDF'ten Otomatik Soru Aktarma ===== */
+  el('questionBuilderCard').insertAdjacentHTML('beforebegin', `
     <div class="card" id="aktarKart">
       <h3>PDF'ten Otomatik Soru Aktar</h3>
-      <select id="aktarSinif"><option value="9">9. Sınıf</option><option value="10">10. Sınıf</option><option value="11">11. Sınıf</option><option value="12">12. Sınıf</option></select>
-      <select id="aktarTur"><option value="question">Sorular bölümüne ekle</option><option value="exam">Süreli deneme yap</option></select>
-      <input id="aktarAd" placeholder="Test adı">
-      <input type="number" id="aktarSure" value="25" min="1" placeholder="Deneme süresi (dk)">
+      <div class="row">
+        <select id="aktarSinif" style="max-width:140px"><option value="9">9. Sınıf</option><option value="10">10. Sınıf</option><option value="11">11. Sınıf</option><option value="12">12. Sınıf</option></select>
+        <select id="aktarTur" style="flex:1;min-width:180px"><option value="question">Sorular bölümüne ekle</option><option value="exam">Süreli deneme yap</option></select>
+      </div>
+      <div class="row">
+        <input id="aktarAd" placeholder="Test / Deneme adı" style="flex:2;min-width:180px">
+        <input type="number" id="aktarSure" value="25" min="1" placeholder="Süre (dk)" style="max-width:120px">
+      </div>
       <input type="file" id="aktarPdf" accept="application/pdf">
       <p class="muted" id="aktarDurum"></p>
       <div id="aktarListe"></div>
       <button class="bulk hidden" id="aktarYayinla">Yayınla</button>
     </div>`);
-  const el = (id) => document.getElementById(id);
-  const HARF = ['A','B','C','D','E'];
-  let sorular = [];
-
-  const eskiHeader = updateHeader;
-  updateHeader = () => { eskiHeader(); el('aktarKart').classList.toggle('hidden', !isTeacher()); };
-
-  const eskiDeneme = renderExamQuestion;
-  renderExamQuestion = () => {
-    eskiDeneme();
-    const q = activeExam && activeExam.questions[examIdx];
-    if (q && q.imageUrl) examRunner.querySelector('h3').insertAdjacentHTML('afterend', `<img class="q-map" src="${q.imageUrl}">`);
-  };
+  const HARF = ['A', 'B', 'C', 'D', 'E'];
+  let pdfSorular = [];
 
   function dolu(cv, ust, alt) {
     const w = cv.width, h = alt - ust;
@@ -244,7 +382,7 @@
     return a < 0 ? null : [ust + a, ust + b + 1];
   }
 
-  async function oku(file) {
+  async function readPdfQuestions(file) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
     const seritler = [], isaretler = [];
@@ -313,105 +451,86 @@
     return sonuc;
   }
 
-  function ciz() {
-    el('aktarListe').innerHTML = sorular.map((q, i) => `
+  function cizPdfSorular() {
+    el('aktarListe').innerHTML = pdfSorular.map((q, i) => `
       <div class="draft"><strong>Soru ${q.no}</strong>
         <img class="q-map" src="${q.url}">
         <select data-i="${i}"><option value="-1">Doğru cevabı seçin</option>${HARF.map((h, k) => `<option value="${k}" ${q.ans === k ? 'selected' : ''}>Doğru cevap: ${h}</option>`).join('')}</select>
         <button class="warn" data-sil="${i}">Bu soruyu çıkar</button>
       </div>`).join('');
-    el('aktarYayinla').classList.toggle('hidden', !sorular.length);
-    el('aktarYayinla').textContent = `Yayınla (${sorular.length} soru)`;
+    el('aktarYayinla').classList.toggle('hidden', !pdfSorular.length);
+    el('aktarYayinla').textContent = `Yayınla (${pdfSorular.length} soru)`;
   }
-  el('aktarListe').onchange = (e) => { sorular[e.target.dataset.i].ans = Number(e.target.value); };
-  el('aktarListe').onclick = (e) => { if (e.target.dataset.sil !== undefined) { sorular.splice(Number(e.target.dataset.sil), 1); ciz(); } };
+
+  el('aktarListe').onchange = (e) => { pdfSorular[e.target.dataset.i].ans = Number(e.target.value); };
+  el('aktarListe').onclick = (e) => {
+    if (e.target.dataset.sil !== undefined) {
+      pdfSorular.splice(Number(e.target.dataset.sil), 1);
+      cizPdfSorular();
+    }
+  };
   el('aktarPdf').onchange = async () => {
     const f = el('aktarPdf').files[0];
     if (!f) return;
     try {
-      sorular = await oku(f);
-      el('aktarDurum').textContent = sorular.length ? `${sorular.length} soru bulundu. Her birini kontrol edin.` : 'Soru numarası bulunamadı. Bu PDF için alttaki kırpma aracını kullanın.';
+      pdfSorular = await readPdfQuestions(f);
+      el('aktarDurum').textContent = pdfSorular.length
+        ? `${pdfSorular.length} soru bulundu. Cevap anahtarını kontrol edin.`
+        : 'Soru numarası bulunamadı. Fotoğraftan kutu çizme aracını kullanabilirsiniz.';
       if (!el('aktarAd').value) el('aktarAd').value = f.name.replace(/\.pdf$/i, '');
-    } catch (e) { sorular = []; el('aktarDurum').textContent = 'PDF okunamadı: ' + e.message; }
-    ciz();
+    } catch (e) {
+      pdfSorular = [];
+      el('aktarDurum').textContent = 'PDF okunamadı: ' + e.message;
+    }
+    cizPdfSorular();
   };
+
+  const testAdi = (q) => (String(q.title || '').match(/^(.*) - Soru \d+$/) || [])[1] || 'Diğer sorular';
+  const soruNo = (q) => Number((String(q.title || '').match(/ - Soru (\d+)$/) || [])[1]) || 0;
 
   el('aktarYayinla').onclick = async () => {
     const ad = el('aktarAd').value.trim() || 'Test';
-    if (sorular.some(q => q.ans < 0)) return alert('Cevabı seçilmemiş soru var.');
-    const btn = el('aktarYayinla'), sinif = Number(el('aktarSinif').value), deneme = el('aktarTur').value === 'exam';
+    const deneme = el('aktarTur').value === 'exam';
+    if (!deneme && cloudContents.some(q => q.kind === 'question' && testAdi(q) === ad)) {
+      return alert('Bu adda bir test zaten var. Farklı bir test adı yazın.');
+    }
+    if (pdfSorular.some(q => q.ans < 0)) return alert('Cevabı seçilmemiş soru var.');
+    const btn = el('aktarYayinla'), sinif = Number(el('aktarSinif').value);
     btn.disabled = true;
     try {
-      for (const q of sorular) {
+      for (const q of pdfSorular) {
         el('aktarDurum').textContent = `Soru ${q.no} yükleniyor...`;
         q.yuklu = q.yuklu || await uploadToStorage(q.blob, `soru_${q.no}.jpg`, 'question-maps');
       }
       const veri = (q) => ({ text: `${ad} - Soru ${q.no}`, options: ['','','','',''], ans: q.ans, explanation: '', imageUrl: q.yuklu });
-      if (deneme) await addContent('exam', sinif, ad, { type: 'Okul', duration: Number(el('aktarSure').value) || 25, questions: sorular.map(veri) });
-      else while (sorular.length) {
-        const q = sorular[sorular.length - 1];
-        await addContent('question', sinif, veri(q).text, veri(q));
-        sorular.pop();
+      if (deneme) {
+        await addContent('exam', sinif, ad, { type: 'Okul', duration: Number(el('aktarSure').value) || 25, questions: pdfSorular.map(veri) });
+      } else {
+        while (pdfSorular.length) {
+          const q = pdfSorular[pdfSorular.length - 1];
+          await addContent('question', sinif, veri(q).text, veri(q));
+          pdfSorular.pop();
+        }
       }
-      sorular = []; ciz(); el('aktarPdf').value = ''; el('aktarAd').value = '';
+      pdfSorular = []; cizPdfSorular(); el('aktarPdf').value = ''; el('aktarAd').value = '';
       el('aktarDurum').textContent = 'Yayınlandı.';
       openTab(deneme ? 'exams' : 'questions');
-    } catch (e) { alert('Yüklenemedi: ' + e.message); ciz(); }
+    } catch (e) { alert('Yüklenemedi: ' + e.message); cizPdfSorular(); }
     btn.disabled = false;
   };
-  updateHeader();
-})();
 
-/* ===== Soruları test adına göre ayrı ayrı göster ===== */
-(() => {
-  let secili = '';
-  const testAdi = (q) => (String(q.title || '').match(/^(.*) - Soru \d+$/) || [])[1] || 'Diğer sorular';
-  const soruNo = (q) => Number((String(q.title || '').match(/ - Soru (\d+)$/) || [])[1]) || 0;
-  const guvenli = (v) => v.replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”');
-
-  quizBox.insertAdjacentHTML('beforebegin', '<select id="testSec"></select>');
-  const kutu = document.getElementById('testSec');
-  const bastan = () => { qIdx = 0; qCorrect = 0; qWrong = 0; qDone = false; };
-
-  const eskiListe = getFilteredQuestions, eskiQuiz = renderQuiz;
-  getFilteredQuestions = () => eskiListe()
-    .filter(q => !secili || testAdi(q) === secili)
-    .sort((a, b) => testAdi(a).localeCompare(testAdi(b), 'tr') || soruNo(a) - soruNo(b) || a.id - b.id);
-
-  renderQuiz = () => {
-    const adlar = [...new Set(cloudContents.filter(q => q.kind === 'question' && (!quizGrade || q.grade === quizGrade)).map(testAdi))];
-    if (secili && !adlar.includes(secili)) { secili = ''; bastan(); }
-    kutu.innerHTML = '<option value="">Tüm testler</option>' + adlar.map(a => `<option value="${guvenli(a)}">${guvenli(a)}</option>`).join('');
-    kutu.value = secili;
-    eskiQuiz();
-  };
-  kutu.onchange = () => { secili = kutu.value; bastan(); renderQuiz(); };
-
-  const eskiReq = sbReq;
-  sbReq = (table, method, body, query) => {
-    if (table === 'results' && method === 'POST' && secili && /^\d+D \//.test(body.score))
-      body = { ...body, score: `${secili.slice(0, 60)}: ${body.score}` };
-    return eskiReq(table, method, body, query);
-  };
-
-  const dugme = document.getElementById('aktarYayinla'), eskiYayinla = dugme.onclick;
-  dugme.onclick = () => {
-    const ad = document.getElementById('aktarAd').value.trim() || 'Test';
-    const varMi = document.getElementById('aktarTur').value === 'question' && cloudContents.some(q => q.kind === 'question' && testAdi(q) === ad);
-    if (varMi) return alert('Bu adda bir test zaten var. Farklı bir test adı yazın.');
-    return eskiYayinla();
-  };
-})();
-
-/* ===== Fotoğraftan birden çok soru: otomatik kutu + elle kutu ===== */
-(() => {
-  document.getElementById('questionBuilderCard').insertAdjacentHTML('beforebegin', `
+  /* ===== Fotoğraftan Toplu Soru Ekle (Otomatik + Elle Kutu) ===== */
+  el('questionBuilderCard').insertAdjacentHTML('beforebegin', `
     <div class="card" id="fotoKart">
       <h3>Fotoğraftan Toplu Soru Ekle</h3>
-      <select id="fSinif"><option value="9">9. Sınıf</option><option value="10">10. Sınıf</option><option value="11">11. Sınıf</option><option value="12">12. Sınıf</option></select>
-      <input id="fAd" placeholder="Test adı">
-      <select id="fTur"><option value="question">Sorular bölümüne ekle</option><option value="exam">Süreli deneme yap</option></select>
-      <input type="number" id="fSure" value="25" min="1" placeholder="Deneme süresi (dk)">
+      <div class="row">
+        <select id="fSinif" style="max-width:140px"><option value="9">9. Sınıf</option><option value="10">10. Sınıf</option><option value="11">11. Sınıf</option><option value="12">12. Sınıf</option></select>
+        <select id="fTur" style="flex:1;min-width:180px"><option value="question">Sorular bölümüne ekle</option><option value="exam">Süreli deneme yap</option></select>
+      </div>
+      <div class="row">
+        <input id="fAd" placeholder="Test / Deneme adı" style="flex:2;min-width:180px">
+        <input type="number" id="fSure" value="25" min="1" placeholder="Süre (dk)" style="max-width:120px">
+      </div>
       <input type="file" id="fDosya" accept="image/*">
       <div class="row">
         <button id="fBul">Otomatik Bul</button>
@@ -424,18 +543,18 @@
       <input id="fAnahtar" placeholder="Cevap anahtarı, sırayla (ör. BCADE)">
       <button class="bulk" id="fYayinla">Yayınla</button>
     </div>`);
-  const el = (id) => document.getElementById(id);
-  const tuval = el('fTuval'), c = tuval.getContext('2d');
+
+  const tuval = el('fTuval'), ctxF = tuval.getContext('2d');
   let resim = null, kutular = [], bas = null, cizim = false;
 
-  const eskiHeader = updateHeader;
-  updateHeader = () => { eskiHeader(); el('fotoKart').classList.toggle('hidden', !isTeacher()); };
-
-  function ciz(gecici) {
+  function cizFoto(gecici) {
     if (!resim) return;
-    c.drawImage(resim, 0, 0);
-    c.lineWidth = 5; c.strokeStyle = '#dc2626'; c.fillStyle = '#dc2626'; c.font = 'bold 44px sans-serif';
-    [...kutular, ...(gecici ? [gecici] : [])].forEach((k, i) => { c.strokeRect(k.x, k.y, k.w, k.h); c.fillText(i + 1, k.x + 8, k.y + 44); });
+    ctxF.drawImage(resim, 0, 0);
+    ctxF.lineWidth = 5; ctxF.strokeStyle = '#dc2626'; ctxF.fillStyle = '#dc2626'; ctxF.font = 'bold 44px sans-serif';
+    [...kutular, ...(gecici ? [gecici] : [])].forEach((k, i) => {
+      ctxF.strokeRect(k.x, k.y, k.w, k.h);
+      ctxF.fillText(i + 1, k.x + 8, k.y + 44);
+    });
     el('fYayinla').textContent = `Yayınla (${kutular.length} soru)`;
   }
 
@@ -444,17 +563,16 @@
     if (!f) return;
     const { blob } = await preparePhotoFile(f);
     const img = new Image();
-    img.onload = () => { resim = img; kutular = []; tuval.width = img.width; tuval.height = img.height; ciz(); };
+    img.onload = () => { resim = img; kutular = []; tuval.width = img.width; tuval.height = img.height; cizFoto(); };
     img.src = URL.createObjectURL(blob);
   };
-
   el('fCiz').onclick = () => {
     cizim = !cizim;
     el('fCiz').textContent = `Kutu Çiz: ${cizim ? 'Açık' : 'Kapalı'}`;
     tuval.style.touchAction = cizim ? 'none' : 'auto';
   };
-  el('fGeri').onclick = () => { kutular.pop(); ciz(); };
-  el('fTemizle').onclick = () => { kutular = []; ciz(); };
+  el('fGeri').onclick = () => { kutular.pop(); cizFoto(); };
+  el('fTemizle').onclick = () => { kutular = []; cizFoto(); };
 
   const nokta = (e) => {
     const r = tuval.getBoundingClientRect();
@@ -463,14 +581,14 @@
   };
   const dikdortgen = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
   tuval.onpointerdown = (e) => { if (!cizim || !resim) return; bas = nokta(e); tuval.setPointerCapture(e.pointerId); };
-  tuval.onpointermove = (e) => { if (bas) ciz(dikdortgen(bas, nokta(e))); };
+  tuval.onpointermove = (e) => { if (bas) cizFoto(dikdortgen(bas, nokta(e))); };
   tuval.onpointerup = (e) => {
     if (!bas) return;
     const k = dikdortgen(bas, nokta(e)); bas = null;
     if (k.w > 40 && k.h > 40) kutular.push(k);
-    ciz();
+    cizFoto();
   };
-  tuval.onpointercancel = () => { bas = null; ciz(); };
+  tuval.onpointercancel = () => { bas = null; cizFoto(); };
 
   el('fBul').onclick = async () => {
     if (!resim) return alert('Önce fotoğraf seçin.');
@@ -489,7 +607,7 @@
       const { data } = await Tesseract.recognize(temizTuval, 'tur');
       const W = resim.width;
       const satirlar = data.lines.map(l => ({ s: l.text.trim(), ...l.bbox }));
-      let adaylar = satirlar.map(l => ({ ...l, m: l.s.match(/^(?:soru\s*)?(\d{1,3})\s*[.):]/i) })).filter(l => l.m);
+      const adaylar = satirlar.map(l => ({ ...l, m: l.s.match(/^(?:soru\s*)?(\d{1,3})\s*[.):]/i) })).filter(l => l.m);
       const iki = adaylar.some(a => a.x0 > W * 0.45) && adaylar.some(a => a.x0 < W * 0.3);
       const sutunlar = iki ? [[0, W / 2], [W / 2, W]] : [[0, W]];
       kutular = [];
@@ -504,8 +622,10 @@
           kutular.push({ x: sol, y, w: sag - sol, h: alt - y });
         });
       });
-      el('fDurum').textContent = kutular.length ? `${kutular.length} soru bulundu. Kutuları kontrol edin; yanlışsa "Hepsini Sil" deyip elle çizin.` : 'Soru numarası okunamadı. "Kutu Çiz" ile elle işaretleyin.';
-      ciz();
+      el('fDurum').textContent = kutular.length
+        ? `${kutular.length} soru bulundu. Kontrol edin; yanlışsa "Hepsini Sil" deyip elle çizin.`
+        : 'Soru numarası okunamadı. "Kutu Çiz" ile elle işaretleyin.';
+      cizFoto();
     } catch (e) { el('fDurum').textContent = 'Okunamadı: ' + e.message + '. Elle çizebilirsiniz.'; }
     el('fBul').disabled = false;
   };
@@ -515,7 +635,9 @@
     if (!ad) return alert('Test adı yazın.');
     if (!kutular.length) return alert('Önce kutuları belirleyin.');
     if (harfler.length !== kutular.length) return alert(`${kutular.length} kutu var, ${harfler.length} cevap yazılmış.`);
-    if (cloudContents.some(q => q.kind === 'question' && String(q.title).startsWith(ad + ' - Soru '))) return alert('Bu adda bir test zaten var.');
+    if (cloudContents.some(q => q.kind === 'question' && String(q.title).startsWith(ad + ' - Soru '))) {
+      return alert('Bu adda bir test zaten var.');
+    }
     el('fYayinla').disabled = true;
     try {
       const yuklenen = [];
@@ -530,38 +652,172 @@
       const deneme = el('fTur').value === 'exam', sinif = Number(el('fSinif').value);
       const veri = (i) => ({ text: `${ad} - Soru ${i+1}`, options: ['','','','',''], ans: 'ABCDE'.indexOf(harfler[i]), explanation: '', imageUrl: yuklenen[i] });
       if (deneme) await addContent('exam', sinif, ad, { type: 'Okul', duration: Number(el('fSure').value) || 25, questions: yuklenen.map((_, i) => veri(i)) });
-      else for (let i = yuklenen.length - 1; i >= 0; i--) {
-        await addContent('question', sinif, veri(i).text, veri(i));
-      }
-      kutular = []; ciz(); el('fAnahtar').value = ''; el('fAd').value = '';
+      else for (let i = yuklenen.length - 1; i >= 0; i--) await addContent('question', sinif, veri(i).text, veri(i));
+      kutular = []; cizFoto(); el('fAnahtar').value = ''; el('fAd').value = '';
       el('fDurum').textContent = 'Yayınlandı.';
       openTab(deneme ? 'exams' : 'questions');
     } catch (e) { alert('Yüklenemedi: ' + e.message); }
     el('fYayinla').disabled = false;
   };
-  updateHeader();
-})();
 
-/* ===== Görünüm, ana sayfa, deneme ekleme, analiz, çözüm notu, harita oyunu ===== */
-(() => {
-  const el = (id) => document.getElementById(id);
-  const temiz = (v) => String(v ?? '').replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”');
-  const desen = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" fill="none" stroke="#0f766e" stroke-opacity=".13" stroke-width="1.5"><path d="M30 70c20-40 80-45 95-10s-5 55-45 55-65-10-50-45zM48 72c14-25 50-27 60-6s-6 34-30 33-40-7-30-27zM140 170c15-35 70-30 80 0s-20 55-50 48-40-20-30-48zM157 173c9-19 38-17 44 0s-10 30-28 26-22-11-16-26zM0 200c40-20 60 30 110 20M130 20c30 30 70-5 110 25"/></svg>');
-  document.head.insertAdjacentHTML('beforeend', `<style>
-    body{background:#eef6f3 url("data:image/svg+xml,${desen}") fixed}
-    header{background:linear-gradient(120deg,#0f766e,#0369a1)}
-    header h1::before{content:"🌍 "}
-    .card{border-top:4px solid #0f766e}
-    #questionBuilderCard,#examBuilderCard{display:none!important}
-    .buyuk{width:100%;padding:20px;font-size:18px;margin-top:10px}
-  </style>`);
+  /* ===== Soruları Test Adına Göre Filtreleme & Çözüm Notu ===== */
+  quizBox.insertAdjacentHTML('beforebegin', '<select id="testSec"></select>');
+  const testSelect = el('testSec');
+  const bastan = () => { qIdx = 0; qCorrect = 0; qWrong = 0; qDone = false; };
 
-  homeStats.closest('.card').insertAdjacentHTML('beforebegin', `<div class="card">
-    <button class="buyuk" onclick="openTab('questions')">📝 Test Çöz</button>
-    <button class="buyuk" onclick="openTab('topics')">📚 Konular</button>
-    <button class="buyuk" onclick="openTab('maps')">🗺️ Haritalar ve Oyun</button></div>`);
-  homeStats.closest('.card').classList.add('hidden');
-  el('tab-home').insertAdjacentHTML('beforeend', '<div class="card" id="analiz"></div>');
+  const eskiListe = getFilteredQuestions, eskiQuiz = renderQuiz;
+  getFilteredQuestions = () => eskiListe()
+    .filter(q => !state.selectedTest || testAdi(q) === state.selectedTest)
+    .sort((a, b) => testAdi(a).localeCompare(testAdi(b), 'tr') || soruNo(a) - soruNo(b) || a.id - b.id);
+
+  renderQuiz = () => {
+    const adlar = [...new Set(cloudContents.filter(q => q.kind === 'question' && (!quizGrade || q.grade === quizGrade)).map(testAdi))];
+    if (state.selectedTest && !adlar.includes(state.selectedTest)) { state.selectedTest = ''; bastan(); }
+    testSelect.innerHTML = '<option value="">Tüm testler</option>' + adlar.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+    testSelect.value = state.selectedTest;
+    eskiQuiz();
+    const q = getFilteredQuestions()[qIdx];
+    if (q && isTeacher()) {
+      el('quizBox').insertAdjacentHTML('beforeend', '<button class="sec" id="notBtn" style="margin-top:8px">✏️ Çözüm notu</button>');
+      el('notBtn').onclick = async () => {
+        const not = prompt('Çözüm notu:', q.explanation || '');
+        if (not === null) return;
+        const { id, kind, grade, title, created_at, ...payload } = q;
+        payload.explanation = esc(not.trim());
+        try {
+          await sbReq('contents', 'PATCH', { payload }, `?id=eq.${id}`);
+          q.explanation = payload.explanation;
+          alert('Kaydedildi.');
+        } catch (e) { alert('Kaydedilemedi: ' + e.message); }
+      };
+    }
+  };
+  testSelect.onchange = () => { state.selectedTest = testSelect.value; bastan(); renderQuiz(); };
+
+  const eskiDeneme = renderExamQuestion;
+  renderExamQuestion = () => {
+    eskiDeneme();
+    const q = activeExam && activeExam.questions[examIdx];
+    if (q && q.imageUrl) examRunner.querySelector('h3').insertAdjacentHTML('afterend', `<img class="q-map" src="${q.imageUrl}">`);
+  };
+
+  /* ===== Şık Ayrıştırma Kontrolü ===== */
+  const eskiParse = parseQuestionText;
+  parseQuestionText = (raw) => {
+    const metin = raw.replace(/[ \t]+(?=[A-E]\)\s)/g, '\n');
+    const sorular = eskiParse(metin);
+    const cevap = (metin.match(/^\s*(cevap|yanıt|doğru\s*cevap)\s*[:\-]?\s*[A-E]/gim) || []).length;
+    if (cevap < sorular.length) {
+      alert(`${sorular.length - cevap} soruda "Cevap:" satırı yok. Bunlarda doğru şık A sayıldı, kontrol edin.`);
+    }
+    return sorular;
+  };
+
+  /* ===== Harita Pin Bulut Senkronu & Gelişmiş Harita Oyunu ===== */
+  el('tab-maps').insertAdjacentHTML('afterbegin', `
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">🎯 Harita Oyunu</h3>
+        <span class="badge" id="oyunSkorBadge">Rekor: ${readLS('akadir_map_best_v1') || 0}</span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <select id="oyunSec" style="flex:1;margin:0"></select>
+        <button id="oyunBasla">Oyna</button>
+      </div>
+      <h3 id="oyunSoru" style="margin-bottom:8px"></h3>
+      <div class="pin-wrap hidden" id="oyunAlan">
+        <img class="q-map" id="oyunResim" style="max-height:none">
+        <div class="pin-dot hidden" id="oyunPin">✓</div>
+      </div>
+      <div id="oyunOzet" class="hidden item-box" style="margin-top:10px"></div>
+    </div>`);
+
+  const pinler = (id) => (readLS(KEYS.pins) || {})[id] || [];
+
+  const eskiSync = syncContents, eskiMaps = renderMaps;
+  syncContents = async (kind) => {
+    const liste = await eskiSync(kind);
+    const pins = readLS(KEYS.pins) || {};
+    liste.filter(x => x.kind === 'map' && x.pins).forEach(m => {
+      pins[m.id] = m.pins.map(p => ({ x: Number(p.x), y: Number(p.y), label: esc(p.label) }));
+    });
+    writeLS(KEYS.pins, pins);
+    return liste;
+  };
+
+  renderMaps = () => {
+    eskiMaps();
+    if (isTeacher()) {
+      const pins = readLS(KEYS.pins) || {};
+      cloudContents.filter(x => x.kind === 'map' && pins[x.id]).forEach(m => {
+        if (JSON.stringify(m.pins || []) === JSON.stringify(pins[m.id])) return;
+        m.pins = pins[m.id];
+        const { id, kind, grade, title, created_at, ...payload } = m;
+        sbReq('contents', 'PATCH', { payload }, `?id=eq.${id}`).catch(() => alert('Pin kaydedilemedi.'));
+      });
+    }
+    const uygun = cloudContents.filter(m => m.kind === 'map' && pinler(m.id).length);
+    el('oyunSec').innerHTML = uygun.map(m => `<option value="${Number(m.id)}">${esc(m.title)} (${pinler(m.id).length} nokta)</option>`).join('') || '<option>Oyun için haritaya pin ekleyin</option>';
+    mapList.closest('.card').classList.toggle('hidden', !isTeacher());
+  };
+
+  function guncelleOyunSorusu() {
+    el('oyunPin').classList.add('hidden');
+    const g = state.game;
+    if (g.i < g.p.length) {
+      el('oyunSoru').textContent = `${g.p[g.i].label} nerede? (Puan: ${g.puan} · Seri: ${g.seri})`;
+    } else {
+      const best = Math.max(readLS('akadir_map_best_v1') || 0, g.puan);
+      writeLS('akadir_map_best_v1', best);
+      el('oyunSkorBadge').textContent = `Rekor: ${best}`;
+      el('oyunSoru').textContent = `Bitti! ${g.p.length} sorudan ${g.puan} puan.`;
+      el('oyunOzet').classList.remove('hidden');
+      el('oyunOzet').innerHTML = g.yanlislar.length
+        ? `<b>Tekrar çalışılacak yerler:</b><br>${g.yanlislar.map(esc).join(' · ')}`
+        : '<b>Harika! Hiç hata yapmadın. 🎉</b>';
+    }
+  }
+
+  el('oyunBasla').onclick = () => {
+    const m = cloudContents.find(x => x.id === Number(el('oyunSec').value));
+    if (!m) return;
+    state.game = { p: [...pinler(m.id)].sort(() => Math.random() - 0.5), i: 0, puan: 0, seri: 0, yanlislar: [], bekle: false };
+    el('oyunOzet').classList.add('hidden');
+    el('oyunResim').src = m.url;
+    el('oyunAlan').classList.remove('hidden');
+    guncelleOyunSorusu();
+  };
+
+  el('oyunResim').onclick = (e) => {
+    const g = state.game;
+    if (!g || g.bekle || g.i >= g.p.length) return;
+    const r = e.target.getBoundingClientRect(), h = g.p[g.i];
+    const uzak = Math.hypot((e.clientX - r.left) - h.x / 100 * r.width, (e.clientY - r.top) - h.y / 100 * r.height) / r.width;
+    if (uzak < 0.055) {
+      g.puan += 1; g.seri += 1;
+      el('oyunSoru').textContent = `Tam İsabet! 🎯 (+1 puan · Seri: ${g.seri})`;
+    } else if (uzak < 0.095) {
+      g.puan += 0.5; g.seri += 1;
+      el('oyunSoru').textContent = 'Çok Yakın! 👍 (+0.5 puan)';
+    } else {
+      g.seri = 0;
+      g.yanlislar.push(h.label);
+      el('oyunSoru').textContent = 'Yanlış. Doğru yer işaretlendi.';
+    }
+    Object.assign(el('oyunPin').style, { left: h.x + '%', top: h.y + '%', background: '#15803d' });
+    el('oyunPin').classList.remove('hidden');
+    g.bekle = true;
+    setTimeout(() => { g.i++; g.bekle = false; guncelleOyunSorusu(); }, 1400);
+  };
+
+  /* ===== Merkezi Header & Sekme Güncelleme ===== */
+  const eskiHeader = updateHeader;
+  updateHeader = () => {
+    eskiHeader();
+    const t = isTeacher();
+    el('aktarKart').classList.toggle('hidden', !t);
+    el('fotoKart').classList.toggle('hidden', !t);
+  };
 
   const eskiTab = openTab;
   openTab = async (tab) => {
@@ -570,94 +826,13 @@
       el('aktarTur').value = el('fTur').value = tab === 'exams' ? 'exam' : 'question';
     }
     await eskiTab(tab);
-    if (tab === 'home') analiz();
+    if (tab === 'home') {
+      renderStudentPanel();
+      analiz();
+    }
   };
 
-  async function analiz() {
-    const kutu = el('analiz');
-    kutu.classList.toggle('hidden', !isTeacher());
-    if (!isTeacher()) return;
-    try {
-      const rows = await sbReq('cevaplar', 'GET', null, '?order=id.desc&limit=1000');
-      const say = {};
-      rows.forEach(r => { const k = say[r.soru] = say[r.soru] || { t: 0, y: 0 }; k.t++; if (!r.dogru) k.y++; });
-      const liste = Object.entries(say).filter(([, k]) => k.y).sort((a, b) => b[1].y / b[1].t - a[1].y / a[1].t || b[1].y - a[1].y).slice(0, 10);
-      kutu.innerHTML = '<h3>En çok yanlış yapılan sorular</h3>' + (liste.map(([ad, k]) => `<div class="item-box"><b>${temiz(ad)}</b><div class="muted">${k.t} cevabın ${k.y} tanesi yanlış</div></div>`).join('') || '<p class="muted">Henüz veri yok.</p>');
-    } catch (e) { kutu.innerHTML = '<p class="muted">Analiz için yeni SQL kodunu çalıştırın.</p>'; }
-  }
-
-  const eskiReq = sbReq;
-  sbReq = async (table, method, body, query) => {
-    if (table !== 'cevaplar' || method !== 'POST') return eskiReq(table, method, body, query);
-    const c = getCloud();
-    return fetch(`${c.url}/rest/v1/cevaplar`, { method: 'POST', headers: { apikey: c.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) });
-  };
-  const kaydet = (liste) => { if (!isTeacher() && liste.length) sbReq('cevaplar', 'POST', liste).catch(() => {}); };
-
-  const eskiPick = pickQ;
-  pickQ = (i) => {
-    const q = getFilteredQuestions()[qIdx], once = qDone;
-    eskiPick(i);
-    if (!once && qDone) kaydet([{ soru: String(q.title).slice(0, 150), dogru: i === q.ans }]);
-  };
-  const eskiBitir = finishExam;
-  finishExam = () => {
-    kaydet(activeExam.questions.map((q, i) => ({ q, a: examAnswers[i] })).filter(x => x.a >= 0)
-      .map(x => ({ soru: String(x.q.text).slice(0, 150), dogru: x.a === x.q.ans })));
-    eskiBitir();
-  };
-
-  const eskiQuiz = renderQuiz;
-  renderQuiz = () => {
-    eskiQuiz();
-    const q = getFilteredQuestions()[qIdx];
-    if (!q || !isTeacher()) return;
-    el('quizBox').insertAdjacentHTML('beforeend', '<button class="sec" id="notBtn">✏️ Çözüm notu</button>');
-    el('notBtn').onclick = async () => {
-      const not = prompt('Çözüm notu:', q.explanation || '');
-      if (not === null) return;
-      const { id, kind, grade, title, created_at, ...payload } = q;
-      payload.explanation = temiz(not.trim());
-      try { await sbReq('contents', 'PATCH', { payload }, `?id=eq.${id}`); q.explanation = payload.explanation; alert('Kaydedildi.'); }
-      catch (e) { alert('Kaydedilemedi: ' + e.message); }
-    };
-  };
-
-  el('tab-maps').insertAdjacentHTML('afterbegin', `<div class="card"><h3>🎯 Harita Oyunu</h3>
-    <select id="oyunSec"></select><button id="oyunBasla">Oyna</button><h3 id="oyunSoru"></h3>
-    <div class="pin-wrap hidden" id="oyunAlan"><img class="q-map" id="oyunResim" style="max-height:none"><div class="pin-dot hidden" id="oyunPin">✓</div></div></div>`);
-  const pinler = (id) => (JSON.parse(localStorage.getItem(KEYS.pins) || '{}')[id]) || [];
-  let oyun = null;
-  const eskiMaps = renderMaps;
-  renderMaps = () => {
-    eskiMaps();
-    const uygun = cloudContents.filter(m => m.kind === 'map' && pinler(m.id).length);
-    el('oyunSec').innerHTML = uygun.map(m => `<option value="${Number(m.id)}">${temiz(m.title)}</option>`).join('') || '<option>Oyun için haritaya pin ekleyin</option>';
-    mapList.closest('.card').classList.toggle('hidden', !isTeacher());
-  };
-  const sor = () => {
-    el('oyunPin').classList.add('hidden');
-    el('oyunSoru').textContent = oyun.i < oyun.p.length ? `${oyun.p[oyun.i].label} nerede? (Puan: ${oyun.puan})` : `Bitti! ${oyun.p.length} sorudan ${oyun.puan} doğru.`;
-  };
-  el('oyunBasla').onclick = () => {
-    const m = cloudContents.find(x => x.id === Number(el('oyunSec').value));
-    if (!m) return;
-    oyun = { p: [...pinler(m.id)].sort(() => Math.random() - 0.5), i: 0, puan: 0, bekle: false };
-    el('oyunResim').src = m.url;
-    el('oyunAlan').classList.remove('hidden');
-    sor();
-  };
-  el('oyunResim').onclick = (e) => {
-    if (!oyun || oyun.bekle || oyun.i >= oyun.p.length) return;
-    const r = e.target.getBoundingClientRect(), h = oyun.p[oyun.i];
-    const uzak = Math.hypot((e.clientX - r.left) - h.x / 100 * r.width, (e.clientY - r.top) - h.y / 100 * r.height) / r.width;
-    const dogru = uzak < 0.07;
-    if (dogru) oyun.puan++;
-    el('oyunSoru').textContent = dogru ? 'Doğru! 🎉' : 'Yanlış. Doğru yer işaretlendi.';
-    Object.assign(el('oyunPin').style, { left: h.x + '%', top: h.y + '%', background: '#15803d' });
-    el('oyunPin').classList.remove('hidden');
-    oyun.bekle = true;
-    setTimeout(() => { oyun.i++; oyun.bekle = false; sor(); }, 1500);
-  };
+  if (isTeacher() && !readLS(TK)) localStorage.removeItem(KEYS.session);
+  updateHeader();
   openTab('home');
 })();
