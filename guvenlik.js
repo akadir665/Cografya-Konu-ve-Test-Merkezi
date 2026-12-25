@@ -45,7 +45,7 @@
     if (method === 'POST' || method === 'PATCH') h.Prefer = table === 'results' ? 'return=minimal' : 'return=representation';
     const res = await fetch(`${getCloud().url}/rest/v1/${table}${query}`, { method, headers: h, body: body ? JSON.stringify(body) : null });
     if (!res.ok) throw new Error(await res.text());
-    return res.json().catch(() => []);
+    return method === 'DELETE' ? null : res.json().catch(() => []);
   };
 
   uploadToStorage = async function (blob, fileName, folder) {
@@ -103,15 +103,66 @@
   pickQ = (i) => { if (kimlikVar()) eskiPick(i); };
   startExam = (i) => { if (kimlikVar()) eskiStart(i); };
 
-  /* Sonuçlardaki zararlı karakterleri etkisizleştir */
+  /* Sonuçlar: zararlı karakterleri temizle + silme / toplu temizleme */
+  const sonucBaslik = resultsBody?.closest('table')?.querySelector('thead tr');
+  if (sonucBaslik && !el('sonucSilTh')) {
+    sonucBaslik.insertAdjacentHTML('beforeend', '<th id="sonucSilTh">İşlem</th>');
+  }
+  if (exportCsvBtn && !el('clearResultsBtn')) {
+    exportCsvBtn.insertAdjacentHTML('afterend', '<button class="warn hidden" id="clearResultsBtn" type="button">Tümünü Sil</button>');
+    el('clearResultsBtn').onclick = async () => {
+      if (!isTeacher() || !confirm('Tüm deneme/test sonuçları silinsin mi?')) return;
+      try {
+        await sbReq('results', 'DELETE', null, '?id=gt.0');
+        localStorage.removeItem(KEYS.results);
+        await renderResults();
+      } catch (e) { alert('Sonuçlar silinemedi: ' + e.message); }
+    };
+  }
+  window.deleteResultRow = async (id) => {
+    if (!isTeacher() || !confirm('Bu sonuç kaydı silinsin mi?')) return;
+    try {
+      if (id !== undefined && id !== null && String(id) !== '') {
+        await sbReq('results', 'DELETE', null, `?id=eq.${encodeURIComponent(id)}`);
+      }
+      const yerel = oku(KEYS.results) || [];
+      localStorage.setItem(KEYS.results, JSON.stringify(yerel.filter(r => String(r.id) !== String(id))));
+      await renderResults();
+    } catch (e) { alert('Kayıt silinemedi: ' + e.message); }
+  };
+
   renderResults = async function () {
-    if (!isTeacher()) { resultsHint.textContent = 'Sonuçlar öğretmen girişinde görünür.'; resultsBody.innerHTML = ''; lastResultsRows = []; return; }
+    const temizleBtn = el('clearResultsBtn');
+    const silTh = el('sonucSilTh');
+    if (!isTeacher()) {
+      resultsHint.textContent = 'Sonuçlar öğretmen girişinde görünür.';
+      resultsBody.innerHTML = '';
+      lastResultsRows = [];
+      if (temizleBtn) temizleBtn.classList.add('hidden');
+      if (silTh) silTh.classList.add('hidden');
+      return;
+    }
+    if (temizleBtn) temizleBtn.classList.remove('hidden');
+    if (silTh) silTh.classList.remove('hidden');
     try {
       const rows = await sbReq('results', 'GET', null, '?order=id.desc&limit=200');
       const guvenli = (v) => temiz(v).replace(/^[=+\-@]/, "'$&");
-      lastResultsRows = rows.map(r => ({ student: guvenli(r.student), classNo: guvenli(r.class_no), score: guvenli(r.score), date: new Date(r.created_at).toLocaleString('tr-TR') }));
+      lastResultsRows = rows.map(r => ({
+        id: r.id,
+        student: guvenli(r.student),
+        classNo: guvenli(r.class_no),
+        score: guvenli(r.score),
+        date: new Date(r.created_at).toLocaleString('tr-TR')
+      }));
       resultsHint.textContent = 'Kayıtlı sonuçlar (Sınıf sütununda okul numarası yazar):';
-      resultsBody.innerHTML = lastResultsRows.map(r => `<tr><td>${r.student}</td><td>${r.classNo}</td><td>${r.score}</td><td>${r.date}</td></tr>`).join('') || '<tr><td colspan="4">Henüz kayıt yok.</td></tr>';
+      resultsBody.innerHTML = lastResultsRows.map(r => `
+        <tr>
+          <td>${r.student}</td>
+          <td>${r.classNo}</td>
+          <td>${r.score}</td>
+          <td>${r.date}</td>
+          <td><button class="warn" style="padding:5px 9px;font-size:12px" type="button" onclick="deleteResultRow('${temiz(r.id ?? '')}')">Sil</button></td>
+        </tr>`).join('') || '<tr><td colspan="5">Henüz kayıt yok.</td></tr>';
     } catch (e) { resultsHint.textContent = 'Sonuçlar alınamadı.'; }
   };
 
@@ -179,7 +230,6 @@
     if (q && q.imageUrl) examRunner.querySelector('h3').insertAdjacentHTML('afterend', `<img class="q-map" src="${q.imageUrl}">`);
   };
 
-  /* İlk ve son dolu satırı bulur */
   function dolu(cv, ust, alt) {
     const w = cv.width, h = alt - ust;
     if (h < 1) return null;
@@ -208,7 +258,6 @@
       const ctx = cv.getContext('2d');
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
       await sayfa.render({ canvasContext: ctx, viewport: vp }).promise;
-      /* alttaki %8 adres/sayfa numarası alanı sayılmaz */
       const sinir = dolu(cv, 0, Math.floor(cv.height * 0.92));
       if (!sinir) continue;
       const satirlar = {};
@@ -299,7 +348,6 @@
       }
       const veri = (q) => ({ text: `${ad} - Soru ${q.no}`, options: ['','','','',''], ans: q.ans, explanation: '', imageUrl: q.yuklu });
       if (deneme) await addContent('exam', sinif, ad, { type: 'Okul', duration: Number(el('aktarSure').value) || 25, questions: sorular.map(veri) });
-      /* liste yeniden eskiye sıralandığı için sondan başa eklenir */
       else while (sorular.length) {
         const q = sorular[sorular.length - 1];
         await addContent('question', sinif, veri(q).text, veri(q));
@@ -339,7 +387,6 @@
   };
   kutu.onchange = () => { secili = kutu.value; bastan(); renderQuiz(); };
 
-  /* Sonuçta hangi testin çözüldüğü yazsın */
   const eskiReq = sbReq;
   sbReq = (table, method, body, query) => {
     if (table === 'results' && method === 'POST' && secili && /^\d+D \//.test(body.score))
@@ -347,7 +394,6 @@
     return eskiReq(table, method, body, query);
   };
 
-  /* Aynı adla ikinci test eklenip karışmasın */
   const dugme = document.getElementById('aktarYayinla'), eskiYayinla = dugme.onclick;
   dugme.onclick = () => {
     const ad = document.getElementById('aktarAd').value.trim() || 'Test';
@@ -517,7 +563,6 @@
   homeStats.closest('.card').classList.add('hidden');
   el('tab-home').insertAdjacentHTML('beforeend', '<div class="card" id="analiz"></div>');
 
-  /* Ekleme kutuları Denemeler sekmesinde de çıksın; analiz ana sayfada */
   const eskiTab = openTab;
   openTab = async (tab) => {
     if (tab === 'questions' || tab === 'exams') {
@@ -562,7 +607,6 @@
     eskiBitir();
   };
 
-  /* Öğretmen her soruya çözüm notu yazabilir */
   const eskiQuiz = renderQuiz;
   renderQuiz = () => {
     eskiQuiz();
@@ -579,7 +623,6 @@
     };
   };
 
-  /* Dilsiz harita oyunu: haritalardaki pinler soru olur */
   el('tab-maps').insertAdjacentHTML('afterbegin', `<div class="card"><h3>🎯 Harita Oyunu</h3>
     <select id="oyunSec"></select><button id="oyunBasla">Oyna</button><h3 id="oyunSoru"></h3>
     <div class="pin-wrap hidden" id="oyunAlan"><img class="q-map" id="oyunResim" style="max-height:none"><div class="pin-dot hidden" id="oyunPin">✓</div></div></div>`);
