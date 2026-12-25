@@ -344,7 +344,11 @@
     .marker-btn.wrong{background:#dc2626}
     .map-stage.compact-pins .marker-btn{min-width:16px;height:16px;padding:0 3px;font-size:9px;border-width:1px;opacity:.88}
     .map-stage.hide-pins .marker-btn:not(.active-target):not(.done):not(.wrong){opacity:0;pointer-events:none}
-    .map-stage.is-fs .marker-btn{--pin-scale:1.15}
+    .map-stage .marker-btn,.map-stage.compact-pins .marker-btn{min-width:14px;height:14px;padding:0 2px;font-size:8px;border-width:1px}
+    .map-stage .marker-btn.oyun-pin:not(.active-target){min-width:8px;width:8px;height:8px;padding:0;font-size:0;opacity:.85}
+    .map-stage .marker-btn.active-target{min-width:18px;height:18px;font-size:10px;background:#ea580c;opacity:1;z-index:7}
+    #oyunResim{display:block;width:100%;height:auto;margin:0;padding:0;border:0}
+    .map-stage.is-fs #oyunResim{width:auto;max-width:100%;max-height:84vh!important}
     .pin-canvas{position:relative;transform-origin:center center;transition:transform .15s ease;width:100%}
     .map-stage.is-fs .pin-canvas{width:auto;max-width:100%}
     .map-controls{position:absolute;top:10px;right:10px;z-index:9;display:flex;gap:6px;flex-wrap:wrap}
@@ -1300,7 +1304,7 @@
   let oyunZoom = 1;
   function uygulaZoom() {
     const tuvalPin = el('oyunTuval');
-    if (tuvalPin) tuvalPin.style.transform = `scale(${oyunZoom})`;
+    if (tuvalPin) { tuvalPin.style.transform = `scale(${oyunZoom})`; tuvalPin.style.setProperty('--pin-scale', 1 / oyunZoom); }
     if (el('oyunZoomReset')) el('oyunZoomReset').textContent = `%${Math.round(oyunZoom * 100)}`;
   }
   el('oyunZoomIn').onclick = () => { oyunZoom = Math.min(2.6, +(oyunZoom + 0.25).toFixed(2)); uygulaZoom(); };
@@ -1401,7 +1405,7 @@
         if (g.hideSolved && durum === 'ok' && !isTarget) return;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'marker-btn'
+        btn.className = 'marker-btn oyun-pin'
           + (isTarget ? ' active-target' : '')
           + (durum === 'ok' ? ' done' : durum === 'err' ? ' wrong' : '');
         btn.style.left = `${Number(item.x)}%`;
@@ -1451,7 +1455,7 @@
               if (g.hideSolved && durum === 'ok') return;
               const mBtn = document.createElement('button');
               mBtn.type = 'button';
-              mBtn.className = 'marker-btn' + (durum === 'ok' ? ' done' : durum === 'err' ? ' wrong' : '');
+              mBtn.className = 'marker-btn oyun-pin' + (durum === 'ok' ? ' done' : durum === 'err' ? ' wrong' : '');
               mBtn.style.left = `${Number(item.x)}%`; mBtn.style.top = `${Number(item.y)}%`; mBtn.textContent = item.no;
               katman.appendChild(mBtn);
             });
