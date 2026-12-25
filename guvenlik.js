@@ -364,6 +364,8 @@
       <h3>Fotoğraftan Toplu Soru Ekle</h3>
       <select id="fSinif"><option value="9">9. Sınıf</option><option value="10">10. Sınıf</option><option value="11">11. Sınıf</option><option value="12">12. Sınıf</option></select>
       <input id="fAd" placeholder="Test adı">
+      <select id="fTur"><option value="question">Sorular bölümüne ekle</option><option value="exam">Süreli deneme yap</option></select>
+      <input type="number" id="fSure" value="25" min="1" placeholder="Deneme süresi (dk)">
       <input type="file" id="fDosya" accept="image/*">
       <div class="row">
         <button id="fBul">Otomatik Bul</button>
@@ -479,15 +481,140 @@
         const blob = await new Promise(r => out.toBlob(r, 'image/jpeg', 0.92));
         yuklenen.push(await uploadToStorage(blob, `foto_${i+1}.jpg`, 'question-maps'));
       }
-      for (let i = yuklenen.length - 1; i >= 0; i--) {
-        const text = `${ad} - Soru ${i+1}`;
-        await addContent('question', Number(el('fSinif').value), text, { text, options: ['','','','',''], ans: 'ABCDE'.indexOf(harfler[i]), explanation: '', imageUrl: yuklenen[i] });
+      const deneme = el('fTur').value === 'exam', sinif = Number(el('fSinif').value);
+      const veri = (i) => ({ text: `${ad} - Soru ${i+1}`, options: ['','','','',''], ans: 'ABCDE'.indexOf(harfler[i]), explanation: '', imageUrl: yuklenen[i] });
+      if (deneme) await addContent('exam', sinif, ad, { type: 'Okul', duration: Number(el('fSure').value) || 25, questions: yuklenen.map((_, i) => veri(i)) });
+      else for (let i = yuklenen.length - 1; i >= 0; i--) {
+        await addContent('question', sinif, veri(i).text, veri(i));
       }
       kutular = []; ciz(); el('fAnahtar').value = ''; el('fAd').value = '';
       el('fDurum').textContent = 'Yayınlandı.';
-      openTab('questions');
+      openTab(deneme ? 'exams' : 'questions');
     } catch (e) { alert('Yüklenemedi: ' + e.message); }
     el('fYayinla').disabled = false;
   };
   updateHeader();
+})();
+
+/* ===== Görünüm, ana sayfa, deneme ekleme, analiz, çözüm notu, harita oyunu ===== */
+(() => {
+  const el = (id) => document.getElementById(id);
+  const temiz = (v) => String(v ?? '').replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”');
+  const desen = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" fill="none" stroke="#0f766e" stroke-opacity=".13" stroke-width="1.5"><path d="M30 70c20-40 80-45 95-10s-5 55-45 55-65-10-50-45zM48 72c14-25 50-27 60-6s-6 34-30 33-40-7-30-27zM140 170c15-35 70-30 80 0s-20 55-50 48-40-20-30-48zM157 173c9-19 38-17 44 0s-10 30-28 26-22-11-16-26zM0 200c40-20 60 30 110 20M130 20c30 30 70-5 110 25"/></svg>');
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    body{background:#eef6f3 url("data:image/svg+xml,${desen}") fixed}
+    header{background:linear-gradient(120deg,#0f766e,#0369a1)}
+    header h1::before{content:"🌍 "}
+    .card{border-top:4px solid #0f766e}
+    #questionBuilderCard,#examBuilderCard{display:none!important}
+    .buyuk{width:100%;padding:20px;font-size:18px;margin-top:10px}
+  </style>`);
+
+  homeStats.closest('.card').insertAdjacentHTML('beforebegin', `<div class="card">
+    <button class="buyuk" onclick="openTab('questions')">📝 Test Çöz</button>
+    <button class="buyuk" onclick="openTab('topics')">📚 Konular</button>
+    <button class="buyuk" onclick="openTab('maps')">🗺️ Haritalar ve Oyun</button></div>`);
+  homeStats.closest('.card').classList.add('hidden');
+  el('tab-home').insertAdjacentHTML('beforeend', '<div class="card" id="analiz"></div>');
+
+  /* Ekleme kutuları Denemeler sekmesinde de çıksın; analiz ana sayfada */
+  const eskiTab = openTab;
+  openTab = async (tab) => {
+    if (tab === 'questions' || tab === 'exams') {
+      el('tab-' + tab).prepend(el('aktarKart'), el('fotoKart'));
+      el('aktarTur').value = el('fTur').value = tab === 'exams' ? 'exam' : 'question';
+    }
+    await eskiTab(tab);
+    if (tab === 'home') analiz();
+  };
+
+  async function analiz() {
+    const kutu = el('analiz');
+    kutu.classList.toggle('hidden', !isTeacher());
+    if (!isTeacher()) return;
+    try {
+      const rows = await sbReq('cevaplar', 'GET', null, '?order=id.desc&limit=1000');
+      const say = {};
+      rows.forEach(r => { const k = say[r.soru] = say[r.soru] || { t: 0, y: 0 }; k.t++; if (!r.dogru) k.y++; });
+      const liste = Object.entries(say).filter(([, k]) => k.y).sort((a, b) => b[1].y / b[1].t - a[1].y / a[1].t || b[1].y - a[1].y).slice(0, 10);
+      kutu.innerHTML = '<h3>En çok yanlış yapılan sorular</h3>' + (liste.map(([ad, k]) => `<div class="item-box"><b>${temiz(ad)}</b><div class="muted">${k.t} cevabın ${k.y} tanesi yanlış</div></div>`).join('') || '<p class="muted">Henüz veri yok.</p>');
+    } catch (e) { kutu.innerHTML = '<p class="muted">Analiz için yeni SQL kodunu çalıştırın.</p>'; }
+  }
+
+  const eskiReq = sbReq;
+  sbReq = async (table, method, body, query) => {
+    if (table !== 'cevaplar' || method !== 'POST') return eskiReq(table, method, body, query);
+    const c = getCloud();
+    return fetch(`${c.url}/rest/v1/cevaplar`, { method: 'POST', headers: { apikey: c.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) });
+  };
+  const kaydet = (liste) => { if (!isTeacher() && liste.length) sbReq('cevaplar', 'POST', liste).catch(() => {}); };
+
+  const eskiPick = pickQ;
+  pickQ = (i) => {
+    const q = getFilteredQuestions()[qIdx], once = qDone;
+    eskiPick(i);
+    if (!once && qDone) kaydet([{ soru: String(q.title).slice(0, 150), dogru: i === q.ans }]);
+  };
+  const eskiBitir = finishExam;
+  finishExam = () => {
+    kaydet(activeExam.questions.map((q, i) => ({ q, a: examAnswers[i] })).filter(x => x.a >= 0)
+      .map(x => ({ soru: String(x.q.text).slice(0, 150), dogru: x.a === x.q.ans })));
+    eskiBitir();
+  };
+
+  /* Öğretmen her soruya çözüm notu yazabilir */
+  const eskiQuiz = renderQuiz;
+  renderQuiz = () => {
+    eskiQuiz();
+    const q = getFilteredQuestions()[qIdx];
+    if (!q || !isTeacher()) return;
+    el('quizBox').insertAdjacentHTML('beforeend', '<button class="sec" id="notBtn">✏️ Çözüm notu</button>');
+    el('notBtn').onclick = async () => {
+      const not = prompt('Çözüm notu:', q.explanation || '');
+      if (not === null) return;
+      const { id, kind, grade, title, created_at, ...payload } = q;
+      payload.explanation = temiz(not.trim());
+      try { await sbReq('contents', 'PATCH', { payload }, `?id=eq.${id}`); q.explanation = payload.explanation; alert('Kaydedildi.'); }
+      catch (e) { alert('Kaydedilemedi: ' + e.message); }
+    };
+  };
+
+  /* Dilsiz harita oyunu: haritalardaki pinler soru olur */
+  el('tab-maps').insertAdjacentHTML('afterbegin', `<div class="card"><h3>🎯 Harita Oyunu</h3>
+    <select id="oyunSec"></select><button id="oyunBasla">Oyna</button><h3 id="oyunSoru"></h3>
+    <div class="pin-wrap hidden" id="oyunAlan"><img class="q-map" id="oyunResim" style="max-height:none"><div class="pin-dot hidden" id="oyunPin">✓</div></div></div>`);
+  const pinler = (id) => (JSON.parse(localStorage.getItem(KEYS.pins) || '{}')[id]) || [];
+  let oyun = null;
+  const eskiMaps = renderMaps;
+  renderMaps = () => {
+    eskiMaps();
+    const uygun = cloudContents.filter(m => m.kind === 'map' && pinler(m.id).length);
+    el('oyunSec').innerHTML = uygun.map(m => `<option value="${Number(m.id)}">${temiz(m.title)}</option>`).join('') || '<option>Oyun için haritaya pin ekleyin</option>';
+    mapList.closest('.card').classList.toggle('hidden', !isTeacher());
+  };
+  const sor = () => {
+    el('oyunPin').classList.add('hidden');
+    el('oyunSoru').textContent = oyun.i < oyun.p.length ? `${oyun.p[oyun.i].label} nerede? (Puan: ${oyun.puan})` : `Bitti! ${oyun.p.length} sorudan ${oyun.puan} doğru.`;
+  };
+  el('oyunBasla').onclick = () => {
+    const m = cloudContents.find(x => x.id === Number(el('oyunSec').value));
+    if (!m) return;
+    oyun = { p: [...pinler(m.id)].sort(() => Math.random() - 0.5), i: 0, puan: 0, bekle: false };
+    el('oyunResim').src = m.url;
+    el('oyunAlan').classList.remove('hidden');
+    sor();
+  };
+  el('oyunResim').onclick = (e) => {
+    if (!oyun || oyun.bekle || oyun.i >= oyun.p.length) return;
+    const r = e.target.getBoundingClientRect(), h = oyun.p[oyun.i];
+    const uzak = Math.hypot((e.clientX - r.left) - h.x / 100 * r.width, (e.clientY - r.top) - h.y / 100 * r.height) / r.width;
+    const dogru = uzak < 0.07;
+    if (dogru) oyun.puan++;
+    el('oyunSoru').textContent = dogru ? 'Doğru! 🎉' : 'Yanlış. Doğru yer işaretlendi.';
+    Object.assign(el('oyunPin').style, { left: h.x + '%', top: h.y + '%', background: '#15803d' });
+    el('oyunPin').classList.remove('hidden');
+    oyun.bekle = true;
+    setTimeout(() => { oyun.i++; oyun.bekle = false; sor(); }, 1500);
+  };
+  openTab('home');
 })();
