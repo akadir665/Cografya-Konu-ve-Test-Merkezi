@@ -313,3 +313,46 @@
   };
   updateHeader();
 })();
+
+/* ===== Soruları test adına göre ayrı ayrı göster ===== */
+(() => {
+  let secili = '';
+  const testAdi = (q) => (String(q.title || '').match(/^(.*) - Soru \d+$/) || [])[1] || 'Diğer sorular';
+  const soruNo = (q) => Number((String(q.title || '').match(/ - Soru (\d+)$/) || [])[1]) || 0;
+  const guvenli = (v) => v.replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”');
+
+  quizBox.insertAdjacentHTML('beforebegin', '<select id="testSec"></select>');
+  const kutu = document.getElementById('testSec');
+  const bastan = () => { qIdx = 0; qCorrect = 0; qWrong = 0; qDone = false; };
+
+  const eskiListe = getFilteredQuestions, eskiQuiz = renderQuiz;
+  getFilteredQuestions = () => eskiListe()
+    .filter(q => !secili || testAdi(q) === secili)
+    .sort((a, b) => testAdi(a).localeCompare(testAdi(b), 'tr') || soruNo(a) - soruNo(b) || a.id - b.id);
+
+  renderQuiz = () => {
+    const adlar = [...new Set(cloudContents.filter(q => q.kind === 'question' && (!quizGrade || q.grade === quizGrade)).map(testAdi))];
+    if (secili && !adlar.includes(secili)) { secili = ''; bastan(); }
+    kutu.innerHTML = '<option value="">Tüm testler</option>' + adlar.map(a => `<option value="${guvenli(a)}">${guvenli(a)}</option>`).join('');
+    kutu.value = secili;
+    eskiQuiz();
+  };
+  kutu.onchange = () => { secili = kutu.value; bastan(); renderQuiz(); };
+
+  /* Sonuçta hangi testin çözüldüğü yazsın */
+  const eskiReq = sbReq;
+  sbReq = (table, method, body, query) => {
+    if (table === 'results' && method === 'POST' && secili && /^\d+D \//.test(body.score))
+      body = { ...body, score: `${secili.slice(0, 60)}: ${body.score}` };
+    return eskiReq(table, method, body, query);
+  };
+
+  /* Aynı adla ikinci test eklenip karışmasın */
+  const dugme = document.getElementById('aktarYayinla'), eskiYayinla = dugme.onclick;
+  dugme.onclick = () => {
+    const ad = document.getElementById('aktarAd').value.trim() || 'Test';
+    const varMi = document.getElementById('aktarTur').value === 'question' && cloudContents.some(q => q.kind === 'question' && testAdi(q) === ad);
+    if (varMi) return alert('Bu adda bir test zaten var. Farklı bir test adı yazın.');
+    return eskiYayinla();
+  };
+})();
