@@ -235,6 +235,13 @@
     ]
   };
 
+  const UNSURLAR = {
+    'Dağlar': ['Ağrı Dağı', 'Süphan Dağı', 'Erciyes Dağı', 'Hasan Dağı', 'Uludağ', 'Kaçkar Dağları', 'Küre Dağları', 'Köroğlu Dağları', 'Toros Dağları', 'Nur (Amanos) Dağları', 'Yıldız Dağları'],
+    'Ovalar': ['Çukurova', 'Konya Ovası', 'Bafra Ovası', 'Çarşamba Ovası', 'Gediz Ovası', 'Büyük Menderes Ovası', 'Harran Ovası', 'Muş Ovası', 'Iğdır Ovası'],
+    'Göller': ['Van Gölü', 'Tuz Gölü', 'Beyşehir Gölü', 'Eğirdir Gölü', 'İznik Gölü', 'Manyas (Kuş) Gölü', 'Burdur Gölü', 'Çıldır Gölü'],
+    'Akarsular': ['Kızılırmak', 'Yeşilırmak', 'Sakarya', 'Fırat', 'Dicle', 'Seyhan', 'Ceyhan', 'Gediz', 'Büyük Menderes', 'Çoruh', 'Aras', 'Meriç']
+  };
+
   function cikis() {
     localStorage.removeItem(TK);
     localStorage.removeItem(KEYS.session);
@@ -954,7 +961,7 @@
   el('tab-maps').insertAdjacentHTML('afterbegin', `
     <div class="card">
       <div class="row" style="justify-content:space-between">
-        <h3 style="margin:0">🎯 Dilsiz Harita Ülke Oyunu</h3>
+        <h3 style="margin:0">🎯 Dilsiz Harita Oyunu</h3>
         <div class="row" style="gap:6px;margin:0">
           <span class="badge timer-badge" id="oyunSureBadge">⏱️ 20 sn</span>
           <span class="badge" id="oyunSkorBadge">Rekor: ${readLS('akadir_map_best_v1') || 0}</span>
@@ -968,6 +975,7 @@
         </select>
         <input type="number" id="oyunSureAyar" value="20" min="5" max="120" title="Ülke başı süre (sn)" style="max-width:78px;margin:0">
         <button id="oyunBasla">Oyna</button>
+        <button class="sec" id="liderBtn" type="button">🏆 Liderlik</button>
       </div>
       <div class="card hidden" id="ogretmenPinKur" style="margin-top:10px;background:#f8fafc">
         <h4 style="margin:0 0 6px">Öğretmen: Kıta / Dünya Ülke Noktaları</h4>
@@ -980,7 +988,8 @@
         </div>
         <div class="row">
           <select id="pinUlkeSec" style="flex:1;margin:0">
-            <option value="">Hazır ülke seç...</option>
+            <option value="">Hazır yer seç...</option>
+            ${Object.entries(UNSURLAR).map(([k, l]) => `<optgroup label="Türkiye: ${k}">${l.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('')}</optgroup>`).join('')}
             ${Object.values(KITA_LISTELERI).flat().map(x => x.label).filter((v,i,a)=>a.indexOf(v)===i).map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('')}
           </select>
           <input id="pinUlkeOzel" placeholder="Veya bölge/ülke yaz" style="flex:1;margin:0">
@@ -1008,6 +1017,7 @@
         <div id="oyunSecenekler" class="choice-grid hidden"></div>
       </div>
       <div id="oyunOzet" class="hidden item-box" style="margin-top:10px"></div>
+      <div id="liderKutu" class="hidden item-box" style="margin-top:10px"></div>
     </div>`);
 
   const pinler = (id) => (readLS(KEYS.pins) || {})[id] || [];
@@ -1068,6 +1078,7 @@
 
   function cizKurulumPinleri() {
     const katman = el('oyunKatman');
+    if (state.game && state.game.i < state.game.p.length) return;
     katman.innerHTML = '';
     if (!state.mapSetupId || !isTeacher()) return;
     const liste = pinler(state.mapSetupId);
@@ -1078,11 +1089,39 @@
       btn.style.left = `${Number(p.x)}%`;
       btn.style.top = `${Number(p.y)}%`;
       btn.textContent = idx + 1;
-      btn.onmouseenter = (ev) => gosterTooltip(ev, `${idx + 1}: ${p.label} (silmek için tıkla)`);
-      btn.onmousemove = (ev) => gosterTooltip(ev, `${idx + 1}: ${p.label} (silmek için tıkla)`);
+      btn.onmouseenter = (ev) => gosterTooltip(ev, `${idx + 1}: ${p.label} (sürükle: taşı, tıkla: sil)`);
+      btn.onmousemove = (ev) => gosterTooltip(ev, `${idx + 1}: ${p.label} (sürükle: taşı, tıkla: sil)`);
       btn.onmouseleave = gizleTooltip;
+      let basla = null, tasindi = false, yeniX = p.x, yeniY = p.y;
+      btn.style.touchAction = 'none';
+      btn.onpointerdown = (ev) => {
+        basla = { x: ev.clientX, y: ev.clientY };
+        tasindi = false;
+        btn.setPointerCapture(ev.pointerId);
+      };
+      btn.onpointermove = (ev) => {
+        if (!basla) return;
+        if (Math.hypot(ev.clientX - basla.x, ev.clientY - basla.y) > 5) tasindi = true;
+        if (!tasindi) return;
+        gizleTooltip();
+        const k = el('oyunResim').getBoundingClientRect();
+        const sinirla = (v) => Math.round(Math.max(0, Math.min(100, v)) * 10) / 10;
+        yeniX = sinirla((ev.clientX - k.left) / k.width * 100);
+        yeniY = sinirla((ev.clientY - k.top) / k.height * 100);
+        btn.style.left = `${yeniX}%`;
+        btn.style.top = `${yeniY}%`;
+      };
+      btn.onpointerup = () => {
+        basla = null;
+        if (!tasindi) return;
+        const yeni = pinler(state.mapSetupId).map((n, i) => i === idx ? { ...n, x: yeniX, y: yeniY } : n);
+        kaydetYerelPin(state.mapSetupId, yeni);
+        el('pinDurum').textContent = `${p.label} taşındı. Buluta Kaydet'e basmayı unutma.`;
+      };
+      btn.onpointercancel = () => { basla = null; cizKurulumPinleri(); };
       btn.onclick = (ev) => {
         ev.stopPropagation();
+        if (tasindi) { tasindi = false; return; }
         gizleTooltip();
         const yeni = pinler(state.mapSetupId).filter((_, i) => i !== idx);
         kaydetYerelPin(state.mapSetupId, yeni);
@@ -1124,7 +1163,15 @@
     }
   };
 
+  function oyunuIptalEt() {
+    durdurOyunTimer();
+    state.game = null;
+    el('oyunSoru').textContent = '';
+    el('oyunSecenekler').classList.add('hidden');
+  }
+
   el('oyunSec').onchange = () => {
+    oyunuIptalEt();
     state.mapSetupId = Number(el('oyunSec').value) || null;
     const m = cloudContents.find(x => x.id === state.mapSetupId);
     if (m && isTeacher()) {
@@ -1142,6 +1189,7 @@
     const kita = el('kitaSec').value;
     const sablon = (KITA_LISTELERI[kita] || []).map(p => ({ x: p.x, y: p.y, label: esc(p.label) }));
     if (!sablon.length) return;
+    oyunuIptalEt();
     kaydetYerelPin(state.mapSetupId, sablon);
     cizKurulumPinleri();
     el('pinDurum').textContent = `${kita} şablonu yüklendi (${sablon.length} ülke). Gerekirse noktalara tıklayıp düzenle ve Buluta Kaydet'e bas.`;
@@ -1149,6 +1197,7 @@
 
   el('pinTemizleBtn').onclick = () => {
     if (!state.mapSetupId || !confirm('Bu haritadaki tüm ülke noktaları silinsin mi?')) return;
+    oyunuIptalEt();
     kaydetYerelPin(state.mapSetupId, []);
     cizKurulumPinleri();
     el('pinDurum').textContent = 'Tüm noktalar temizlendi. Kaydetmeyi unutma.';
@@ -1207,6 +1256,7 @@
     dot.textContent = '!';
     el('oyunKatman').appendChild(dot);
     setTimeout(() => {
+      if (state.game !== g) return;
       g.i++;
       g.bekle = false;
       oyunSoruCiz();
@@ -1277,6 +1327,25 @@
     }
   });
 
+  async function liderlik(harita) {
+    const kutu = el('liderKutu');
+    kutu.classList.remove('hidden');
+    kutu.textContent = 'Liderlik tablosu yükleniyor...';
+    try {
+      const rows = await sbReq('rpc/harita_liderlik', 'POST', { harita });
+      kutu.innerHTML = `<b>🏆 ${esc(harita)}: İlk 10</b>` + (rows.length
+        ? `<ol>${rows.map(x => `<li>${esc(x.ad)}: ${Number(x.puan)}/${Number(x.toplam)}</li>`).join('')}</ol>`
+        : '<p class="muted">Henüz puan yok.</p>');
+    } catch (_) {
+      kutu.textContent = 'Liderlik tablosu alınamadı.';
+    }
+  }
+
+  el('liderBtn').onclick = () => {
+    const m = cloudContents.find(x => x.id === Number(el('oyunSec').value));
+    if (m) liderlik(m.title);
+  };
+
   function oyunSoruCiz() {
     const g = state.game;
     const katman = el('oyunKatman');
@@ -1287,22 +1356,37 @@
     if (g.i >= g.p.length) {
       durdurOyunTimer();
       const finalSkor = Math.round(g.puan * 10) / 10;
-      const best = Math.max(readLS('akadir_map_best_v1') || 0, finalSkor);
+      const best = Math.max(readLS('akadir_map_best_v1') || 0, g.tekrar ? 0 : finalSkor);
       writeLS('akadir_map_best_v1', best);
       el('oyunSkorBadge').textContent = `Rekor: ${best}`;
       el('oyunSoru').textContent = `Bitti! ${g.p.length} sorudan ${finalSkor} puan.`;
       secGrid.classList.add('hidden');
       el('oyunOzet').classList.remove('hidden');
       el('oyunOzet').innerHTML = g.yanlislar.length
-        ? `<b>Tekrar çalışılacak ülkeler:</b><br>${g.yanlislar.map(esc).join(' · ')}`
-        : '<b>Harika! Tüm ülkeleri doğru bildin. 🎉</b>';
-      if (!isTeacher() && currentMember()) {
+        ? `<b>Tekrar çalışılacak yerler:</b><br>${g.yanlislar.map(esc).join(' · ')}`
+        : '<b>Harika! Hepsini doğru bildin. 🎉</b>';
+      if (g.yanlislar.length) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = `🔁 Yanlışları tekrar çöz (${g.yanlislar.length})`;
+        b.style.marginTop = '8px';
+        b.onclick = () => {
+          const yanlis = g.tum.filter(x => g.yanlislar.includes(x.label));
+          state.game = { ...g, tekrar: true, p: yanlis.sort(() => Math.random() - 0.5), cozulen: {}, i: 0, puan: 0, seri: 0, yanlislar: [], bekle: false };
+          el('oyunOzet').classList.add('hidden');
+          oyunSoruCiz();
+        };
+        el('oyunOzet').append(document.createElement('br'), b);
+      }
+      if (!g.tekrar && !isTeacher() && currentMember()) {
         const mem = currentMember();
         sbReq('results', 'POST', {
           student: mem.username,
           class_no: mem.classNo,
           score: `Harita Oyunu (${g.haritaAdi}): ${finalSkor}/${g.p.length}`
-        }).catch(() => {});
+        }).then(() => liderlik(g.haritaAdi)).catch(() => {});
+      } else {
+        liderlik(g.haritaAdi);
       }
       return;
     }
@@ -1310,7 +1394,7 @@
     const hedef = g.p[g.i];
     baslatOyunTimer(g.sureSn || SURE_VARSAYILAN);
     if (g.mod === 'pickCountry') {
-      el('oyunSoru').textContent = `${hedef.no}. numaralı ülke hangisi? (Puan: ${g.puan} · Seri: ${g.seri})`;
+      el('oyunSoru').textContent = `${hedef.no}. numaralı yer neresi? (Puan: ${g.puan} · Seri: ${g.seri})`;
       g.tum.forEach(item => {
         const durum = g.cozulen[item.no];
         const isTarget = item.no === hedef.no;
@@ -1327,7 +1411,13 @@
         katman.appendChild(btn);
       });
 
-      const havuz = [...new Set([...g.tum.map(x => x.label), ...Object.values(KITA_LISTELERI).flat().map(x => x.label).filter(u => u !== hedef.label)])];
+      let havuz = [...new Set(g.tum.map(x => x.label))];
+      const tur = Object.values(UNSURLAR).find(l => l.includes(hedef.label));
+      if (tur) {
+        const ayni = havuz.filter(x => tur.includes(x));
+        havuz = ayni.length >= 4 ? ayni : [...new Set([...ayni, ...tur])];
+      }
+      if (havuz.length < 4) havuz = [...new Set([...havuz, ...Object.values(KITA_LISTELERI).flat().map(x => x.label)])];
       const siklar = [hedef.label];
       while (siklar.length < Math.min(4, havuz.length)) {
         const aday = havuz[Math.floor(Math.random() * havuz.length)];
@@ -1353,8 +1443,8 @@
             b.classList.add('err');
             el('oyunSoru').textContent = `Yanlış! Doğrusu: ${hedef.label}`;
           }
-          cizKurulumPinleri();
           setTimeout(() => {
+            if (state.game !== g) return;
             katman.innerHTML = '';
             g.tum.forEach(item => {
               const durum = g.cozulen[item.no];
@@ -1394,6 +1484,7 @@
       cozulen: {},
       i: 0, puan: 0, seri: 0, yanlislar: [], bekle: false
     };
+    el('liderKutu').classList.add('hidden');
     el('oyunOzet').classList.add('hidden');
     el('oyunResim').src = m.url;
     el('oyunAlan').classList.remove('hidden');
@@ -1415,6 +1506,8 @@
       if (!etiket) return alert('Önce listeden bir ülke seç veya kutuya ülke/bölge adı yaz.');
       const liste = [...pinler(state.mapSetupId), { x: xPct, y: yPct, label: esc(etiket) }];
       kaydetYerelPin(state.mapSetupId, liste);
+      const secim = el('pinUlkeSec');
+      if (!el('pinUlkeOzel').value.trim() && secim.selectedIndex < secim.options.length - 1) secim.selectedIndex += 1;
       el('pinUlkeOzel').value = '';
       el('pinDurum').textContent = `${liste.length}. nokta eklendi: ${etiket}. Buluta Kaydet'e basmayı unutma.`;
       cizKurulumPinleri();
@@ -1441,7 +1534,7 @@
     el('oyunKatman').appendChild(dot);
     g.bekle = true;
     durdurOyunTimer();
-    setTimeout(() => { g.i++; g.bekle = false; oyunSoruCiz(); }, 1350);
+    setTimeout(() => { if (state.game !== g) return; g.i++; g.bekle = false; oyunSoruCiz(); }, 1350);
   };
 
   /* ===== Merkezi Header & Sekme Güncelleme ===== */
