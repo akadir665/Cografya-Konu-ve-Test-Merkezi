@@ -356,3 +356,138 @@
     return eskiYayinla();
   };
 })();
+
+/* ===== Fotoğraftan birden çok soru: otomatik kutu + elle kutu ===== */
+(() => {
+  document.getElementById('questionBuilderCard').insertAdjacentHTML('beforebegin', `
+    <div class="card" id="fotoKart">
+      <h3>Fotoğraftan Toplu Soru Ekle</h3>
+      <select id="fSinif"><option value="9">9. Sınıf</option><option value="10">10. Sınıf</option><option value="11">11. Sınıf</option><option value="12">12. Sınıf</option></select>
+      <input id="fAd" placeholder="Test adı">
+      <input type="file" id="fDosya" accept="image/*">
+      <div class="row">
+        <button id="fBul">Otomatik Bul</button>
+        <button class="sec" id="fCiz">Kutu Çiz: Kapalı</button>
+        <button class="sec" id="fGeri">Son Kutuyu Sil</button>
+        <button class="sec" id="fTemizle">Hepsini Sil</button>
+      </div>
+      <p class="muted" id="fDurum"></p>
+      <canvas id="fTuval" style="width:100%"></canvas>
+      <input id="fAnahtar" placeholder="Cevap anahtarı, sırayla (ör. BCADE)">
+      <button class="bulk" id="fYayinla">Yayınla</button>
+    </div>`);
+  const el = (id) => document.getElementById(id);
+  const tuval = el('fTuval'), c = tuval.getContext('2d');
+  let resim = null, kutular = [], bas = null, cizim = false;
+
+  const eskiHeader = updateHeader;
+  updateHeader = () => { eskiHeader(); el('fotoKart').classList.toggle('hidden', !isTeacher()); };
+
+  function ciz(gecici) {
+    if (!resim) return;
+    c.drawImage(resim, 0, 0);
+    c.lineWidth = 5; c.strokeStyle = '#dc2626'; c.fillStyle = '#dc2626'; c.font = 'bold 44px sans-serif';
+    [...kutular, ...(gecici ? [gecici] : [])].forEach((k, i) => { c.strokeRect(k.x, k.y, k.w, k.h); c.fillText(i + 1, k.x + 8, k.y + 44); });
+    el('fYayinla').textContent = `Yayınla (${kutular.length} soru)`;
+  }
+
+  el('fDosya').onchange = async () => {
+    const f = el('fDosya').files[0];
+    if (!f) return;
+    const { blob } = await preparePhotoFile(f);
+    const img = new Image();
+    img.onload = () => { resim = img; kutular = []; tuval.width = img.width; tuval.height = img.height; ciz(); };
+    img.src = URL.createObjectURL(blob);
+  };
+
+  el('fCiz').onclick = () => {
+    cizim = !cizim;
+    el('fCiz').textContent = `Kutu Çiz: ${cizim ? 'Açık' : 'Kapalı'}`;
+    tuval.style.touchAction = cizim ? 'none' : 'auto';
+  };
+  el('fGeri').onclick = () => { kutular.pop(); ciz(); };
+  el('fTemizle').onclick = () => { kutular = []; ciz(); };
+
+  const nokta = (e) => {
+    const r = tuval.getBoundingClientRect();
+    const sinirla = (v, m) => Math.max(0, Math.min(m, v));
+    return { x: sinirla((e.clientX - r.left) / r.width * tuval.width, tuval.width), y: sinirla((e.clientY - r.top) / r.height * tuval.height, tuval.height) };
+  };
+  const dikdortgen = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+  tuval.onpointerdown = (e) => { if (!cizim || !resim) return; bas = nokta(e); tuval.setPointerCapture(e.pointerId); };
+  tuval.onpointermove = (e) => { if (bas) ciz(dikdortgen(bas, nokta(e))); };
+  tuval.onpointerup = (e) => {
+    if (!bas) return;
+    const k = dikdortgen(bas, nokta(e)); bas = null;
+    if (k.w > 40 && k.h > 40) kutular.push(k);
+    ciz();
+  };
+  tuval.onpointercancel = () => { bas = null; ciz(); };
+
+  el('fBul').onclick = async () => {
+    if (!resim) return alert('Önce fotoğraf seçin.');
+    el('fBul').disabled = true;
+    el('fDurum').textContent = 'Fotoğraf okunuyor, ilk seferde biraz sürebilir...';
+    try {
+      if (!window.Tesseract) await new Promise((tamam, hata) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+        s.onload = tamam; s.onerror = () => hata(new Error('Okuma aracı indirilemedi'));
+        document.head.appendChild(s);
+      });
+      const temizTuval = document.createElement('canvas');
+      temizTuval.width = resim.width; temizTuval.height = resim.height;
+      temizTuval.getContext('2d').drawImage(resim, 0, 0);
+      const { data } = await Tesseract.recognize(temizTuval, 'tur');
+      const W = resim.width;
+      const satirlar = data.lines.map(l => ({ s: l.text.trim(), ...l.bbox }));
+      let adaylar = satirlar.map(l => ({ ...l, m: l.s.match(/^(?:soru\s*)?(\d{1,3})\s*[.):]/i) })).filter(l => l.m);
+      const iki = adaylar.some(a => a.x0 > W * 0.45) && adaylar.some(a => a.x0 < W * 0.3);
+      const sutunlar = iki ? [[0, W / 2], [W / 2, W]] : [[0, W]];
+      kutular = [];
+      sutunlar.forEach(([sol, sag]) => {
+        let n = adaylar.filter(a => a.x0 >= sol - 15 && a.x0 < sag - 15);
+        if (!n.length) return;
+        const kenar = Math.min(...n.map(a => a.x0));
+        n = n.filter(a => a.x0 < kenar + W * 0.05).sort((a, b) => a.y0 - b.y0);
+        const son = Math.max(...satirlar.filter(l => l.x0 >= sol - 15 && l.x0 < sag).map(l => l.y1));
+        n.forEach((a, i) => {
+          const y = Math.max(0, a.y0 - 14), alt = n[i+1] ? n[i+1].y0 - 16 : Math.min(resim.height, son + 16);
+          kutular.push({ x: sol, y, w: sag - sol, h: alt - y });
+        });
+      });
+      el('fDurum').textContent = kutular.length ? `${kutular.length} soru bulundu. Kutuları kontrol edin; yanlışsa "Hepsini Sil" deyip elle çizin.` : 'Soru numarası okunamadı. "Kutu Çiz" ile elle işaretleyin.';
+      ciz();
+    } catch (e) { el('fDurum').textContent = 'Okunamadı: ' + e.message + '. Elle çizebilirsiniz.'; }
+    el('fBul').disabled = false;
+  };
+
+  el('fYayinla').onclick = async () => {
+    const ad = el('fAd').value.trim(), harfler = el('fAnahtar').value.toUpperCase().replace(/[^A-E]/g, '');
+    if (!ad) return alert('Test adı yazın.');
+    if (!kutular.length) return alert('Önce kutuları belirleyin.');
+    if (harfler.length !== kutular.length) return alert(`${kutular.length} kutu var, ${harfler.length} cevap yazılmış.`);
+    if (cloudContents.some(q => q.kind === 'question' && String(q.title).startsWith(ad + ' - Soru '))) return alert('Bu adda bir test zaten var.');
+    el('fYayinla').disabled = true;
+    try {
+      const yuklenen = [];
+      for (let i = 0; i < kutular.length; i++) {
+        el('fDurum').textContent = `Soru ${i+1} yükleniyor...`;
+        const k = kutular[i], out = document.createElement('canvas');
+        out.width = Math.round(k.w); out.height = Math.round(k.h);
+        out.getContext('2d').drawImage(resim, k.x, k.y, k.w, k.h, 0, 0, out.width, out.height);
+        const blob = await new Promise(r => out.toBlob(r, 'image/jpeg', 0.92));
+        yuklenen.push(await uploadToStorage(blob, `foto_${i+1}.jpg`, 'question-maps'));
+      }
+      for (let i = yuklenen.length - 1; i >= 0; i--) {
+        const text = `${ad} - Soru ${i+1}`;
+        await addContent('question', Number(el('fSinif').value), text, { text, options: ['','','','',''], ans: 'ABCDE'.indexOf(harfler[i]), explanation: '', imageUrl: yuklenen[i] });
+      }
+      kutular = []; ciz(); el('fAnahtar').value = ''; el('fAd').value = '';
+      el('fDurum').textContent = 'Yayınlandı.';
+      openTab('questions');
+    } catch (e) { alert('Yüklenemedi: ' + e.message); }
+    el('fYayinla').disabled = false;
+  };
+  updateHeader();
+})();
