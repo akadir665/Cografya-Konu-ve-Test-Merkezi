@@ -1295,8 +1295,7 @@
 
   el('ozelOyunBasla').onclick = () => {
     const raw = (el('ozelUlkelerInput')?.value || '').trim();
-    const list = raw.split(/[,;
-]+/).map(s => s.trim()).filter(Boolean);
+    const list = raw.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
     if (!list.length) return alert('Lütfen en az bir ülke adı yazın (ör. Türkiye, Yunanistan, Mısır).');
     const sureSn = Math.max(5, Math.min(120, Number(el('oyunSureAyar').value) || 20));
     el('oyunSureAyar').value = sureSn;
